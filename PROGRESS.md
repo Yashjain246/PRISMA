@@ -19,13 +19,13 @@
 | 3.2 | TF/NumPy parity | done | 1000 designs incl. extremes: max abs(R_tf-R_np)=6.6e-13 |
 | 3.3 | Gradient check | done | vs mpmath FD: median rel 9.4e-9, p99 2.0e-5 (abs floor 2.3e-11) |
 | 3.4 | Speed | done | 256x801x2 fwd+bwd: graph 300 ms, XLA 210 ms (exp-trick 228 ms); 150 ms not reached |
-| 4.1 | Window finder | in-progress |  |
-| 4.2 | Differentiable metric variants | todo | |
+| 4.1 | Window finder | done | windows = NumPy zoom itself; identical on 109/109 smoke designs (full check on dataset pending in 4.3 run) |
+| 4.2 | Differentiable metric variants | done | I (IQI crossings, softmin at window edge) and S variants; compiled tf.function core |
 | 4.3 | Metric accuracy vs exact | todo | |
 | 4.4 | Gradient sanity | todo | |
-| 4.5 | Feasibility penalties | todo | |
-| 5.1 | Sampler | todo | |
-| 5.2 | Dataset generation | todo | |
+| 4.5 | Feasibility penalties | done | shallow/position/second: 0 on valid design, >0 with finite nonzero grad on failing ones (4 tests pass) |
+| 5.1 | Sampler | done | uniform thicknesses in bounds, n_h~U(1.33,1.41), /dn/~U(0.002,0.04) random sign |
+| 5.2 | Dataset generation | in-progress | running in background (165/372 configs at 72 min) |
 | 5.3 | Splits | todo | |
 | 5.4 | Exploration figures | todo | |
 | 6.1 | Nearest-neighbour baseline | todo | |
@@ -37,7 +37,7 @@
 | 7.3 | Stage A warm start | todo | |
 | 7.4 | Stage B physics-in-the-loop | todo | |
 | 7.5 | NN evaluation | todo | |
-| 7.6 | Refinement | todo | |
+| 7.6 | Refinement | in-progress | refine.py written; test: 8/12 successes from perturbed starts in 60 steps |
 | 8.1 | Acceptance thresholds | todo | |
 | 8.2 | Optimization ladder | todo | |
 | 8.3 | Ablations | todo | |
@@ -56,12 +56,13 @@
 | 10.6 | Reproducibility | todo | |
 
 ## Current subtask
-4.1
+5.2 (background) + 4.3/4.4 pending dataset
 
 ## Next step
-dataset generation (bg), then metric variants
+4.3/4.4 metric variant eval on dataset, 5.3 splits, 5.4 figures, then baselines and training
 
 ## Log
 - 2026-12-09: started. Python 3.13.15 only available (see DECISIONS.md).
 - 2026-12-09: Phases 0-2.5 done. Random-design acceptance 3.4 %.
 - 2026-12-09: 2.6: changed theta_c rule (see DECISIONS). 3.x done; TMM step 210 ms.
+- 2026-12-09: Compiled TF metric core: 256-design step fwd+bwd ~1.1 s (was minutes, eager). Refinement fixed-shape batch.

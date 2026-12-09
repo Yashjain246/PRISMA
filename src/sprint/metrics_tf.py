@@ -113,6 +113,11 @@ def interp_metrics(theta: tf.Tensor, R: tf.Tensor, crossing: str = "iqi") -> dic
     off = tf.where(pos, 0.5 * (y0 - y2) / sden, tf.zeros_like(den))
     step = _gather(theta, ic + 1) - _gather(theta, ic)
     th_res = _gather(theta, ic) + off * step
+    # minimum on the window edge (dip cut off at θ_c or 89.99°): the vertex is a constant grid angle,
+    # so use a softmin angle there to keep a gradient for the position penalty
+    depth = tf.maximum(1.0 - tf.reduce_min(Rs, 1, keepdims=True), 1e-3)
+    w = tf.nn.softmax(-(R - tf.reduce_min(Rs, 1, keepdims=True)) / (0.05 * depth), axis=1)
+    th_res = tf.where(edge, tf.reduce_sum(w * theta, 1), th_res)
     Rv = tf.where(pos, y1 - (y2 - y0) ** 2 / (8.0 * sden), y1)
     Rv = tf.minimum(Rv, y1)  # no clip at 0: keeps dR_min/dd where the vertex is ~0 (DECISIONS 4.4)
     h = 0.5 * (Rv + 1.0)
@@ -197,27 +202,44 @@ def evaluate_tf(layers_n, d: tf.Tensor, n_h, n_d, win: Windows, variant: str = "
     Returns θ_res, R_min, FWHM (healthy), θ_res_d (diseased), S, plus R at the second-dip angle
     (R2, healthy curve; 1 where there is none) for the second-dip penalty.
     """
-    B = int(d.shape[0])
-    fn = reflectance_xla if xla else reflectance
-    th_h = tf.constant(fine_grid(win.lo_h, win.hi_h))
-    th_d = tf.constant(fine_grid(win.lo_d, win.hi_d))
+    prep = prepare(layers_n, n_h, n_d, win, n_prism)
+    return metrics_core(d, prep, variant, float(tau), float(kappa), bool(xla))
+
+
+def prepare(layers_n, n_h, n_d, win: Windows, n_prism: float = 1.51508) -> dict[str, tf.Tensor]:
+    """NumPy-side inputs of :func:`metrics_core` (no gradient): stacks, fine grids, flags."""
+    th_h = fine_grid(win.lo_h, win.hi_h)
+    th_d = fine_grid(win.lo_d, win.hi_d)
     has2 = np.isfinite(win.theta2)
     th2 = np.where(has2, win.theta2, win.theta_c + 1.0)
     # one TMM call: healthy fine grid (+ second-dip angle appended) and diseased fine grid
-    P = th_h.shape[1]
-    th_all = tf.concat([tf.concat([th_h, tf.constant(th2[:, None])], 1),
-                        tf.concat([th_d, th_d[:, -1:]], 1)], 0)
+    th_all = np.concatenate([np.concatenate([th_h, th2[:, None]], 1),
+                             np.concatenate([th_d, th_d[:, -1:]], 1)], 0)
     nl = tf.constant(np.asarray(layers_n), tf.complex128)
     n_all = tf.concat([build_stack(nl, n_prism, tf.constant(np.asarray(n_h, float))),
                        build_stack(nl, n_prism, tf.constant(np.asarray(n_d, float)))], 0)
-    R_all = fn(n_all, tf.concat([d, d], 0), th_all)
+    return dict(n_all=n_all, th_all=tf.constant(th_all), has2=tf.constant(has2),
+                dn=tf.constant(np.asarray(n_d, float) - np.asarray(n_h, float)),
+                theta_c=tf.constant(np.asarray(win.theta_c, float)),
+                theta_c_d=tf.constant(np.asarray(win.theta_c_d, float)), found=tf.constant(win.found))
+
+
+@tf.function(reduce_retracing=True)
+def metrics_core(d, prep, variant="I", tau=0.01, kappa=0.01, xla=True):
+    """Compiled differentiable part: TMM on the fine grids -> metric variant -> S, R2."""
+    B = tf.shape(d)[0]
+    fn = reflectance_xla if xla else reflectance
+    th_all = prep["th_all"]
+    P = th_all.shape[1] - 1
+    R_all = fn(prep["n_all"], tf.concat([d, d], 0), th_all)
+    th_h, th_d = th_all[:B, :P], th_all[B:, :P]
     R_h, R2, R_d = R_all[:B, :P], R_all[:B, P], R_all[B:, :P]
-    met = interp_metrics if variant == "I" else (lambda t, r: soft_metrics(t, r, tau, kappa))
-    mh, md = met(th_h, R_h), met(th_d, R_d)
-    dn = tf.constant(np.asarray(n_d, float) - np.asarray(n_h, float))
-    S = (md["theta_res"] - mh["theta_res"]) / dn
-    R2 = tf.where(tf.constant(has2), R2, tf.ones_like(R2))
+    if variant == "I":
+        mh, md = interp_metrics(th_h, R_h), interp_metrics(th_d, R_d)
+    else:
+        mh, md = soft_metrics(th_h, R_h, tau, kappa), soft_metrics(th_d, R_d, tau, kappa)
+    S = (md["theta_res"] - mh["theta_res"]) / prep["dn"]
+    R2 = tf.where(prep["has2"], R2, tf.ones_like(R2))
     return dict(theta_res=mh["theta_res"], R_min=mh["R_min"], fwhm=mh["fwhm"], ok=mh["ok"] & md["ok"],
                 theta_res_d=md["theta_res"], fwhm_d=md["fwhm"], S=S, R2=R2,
-                theta_c=tf.constant(win.theta_c), theta_c_d=tf.constant(win.theta_c_d),
-                found=tf.constant(win.found))
+                theta_c=prep["theta_c"], theta_c_d=prep["theta_c_d"], found=prep["found"])
