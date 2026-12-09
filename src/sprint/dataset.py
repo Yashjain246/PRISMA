@@ -25,7 +25,7 @@ KEEP = ["theta_c", "theta_c_d", "theta_res", "R_min", "fwhm", "theta_res_d", "R_
         "S", "FoM", "depth2", "theta2", "fine_lo", "fine_hi", "fine_lo_d", "fine_hi_d"]
 
 
-def generate_config(cfg_id: int, quota: int, max_mult: int, batch: int, seed: int) -> dict:
+def generate_config(cfg_id: int, quota: int, max_mult: int, batch: int, seed: int, part_dir=None) -> dict:
     """Valid designs for one configuration, plus attempt counts (all samples' reasons kept)."""
     rng = np.random.default_rng([seed, cfg_id])
     out = {k: [] for k in ["d_buffer", "d_metal", "d_bsa", "n_h", "n_d"] + KEEP}
@@ -50,14 +50,27 @@ def generate_config(cfg_id: int, quota: int, max_mult: int, batch: int, seed: in
     res["_attempts"] = attempts
     res["_valid"] = n_valid
     res["_reasons"] = reasons
+    if part_dir is not None:  # checkpoint: a crash or restart never loses finished configurations
+        part_dir.mkdir(parents=True, exist_ok=True)
+        tmp = part_dir / f"{cfg_id:03d}.tmp.npz"
+        np.savez(tmp, **res)
+        tmp.replace(part_dir / f"{cfg_id:03d}.npz")
     return res
+
+
+def load_part(path) -> dict:
+    z = np.load(path)
+    out = {k: z[k] for k in z.files}
+    for k in ("_cfg", "_attempts", "_valid"):
+        out[k] = int(out[k])
+    return out
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--quota", type=int, default=None)
     ap.add_argument("--max-mult", type=int, default=None)
-    ap.add_argument("--jobs", type=int, default=10)
+    ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--small", action="store_true", help="smoke run: 6 configs, quota 20")
     ap.add_argument("--out", default="dataset")
     a = ap.parse_args(argv)
@@ -69,11 +82,14 @@ def main(argv=None):
     if a.small:
         ids, quota = ids[::62], 20
     DATA.mkdir(exist_ok=True)
+    part_dir = DATA / f"{a.out}_parts"
     t0 = time.time()
-    parts = []
+    parts = [load_part(part_dir / f"{i:03d}.npz") for i in ids if (part_dir / f"{i:03d}.npz").exists()]
+    todo = [i for i in ids if not (part_dir / f"{i:03d}.npz").exists()]
+    print(f"resuming: {len(parts)} configurations already done, {len(todo)} to go", flush=True)
     gen = Parallel(n_jobs=a.jobs, return_as="generator_unordered")(
-        delayed(generate_config)(i, quota, mult, cfgd["batch"], cfgd["seed"]) for i in ids)
-    for k, r in enumerate(gen, 1):
+        delayed(generate_config)(i, quota, mult, cfgd["batch"], cfgd["seed"], part_dir) for i in todo)
+    for k, r in enumerate(gen, len(parts) + 1):
         parts.append(r)
         print(f"[{time.time() - t0:7.0f}s] {k}/{len(ids)} {cfgs[r['_cfg']].name:22s} "
               f"valid={r['_valid']:5d}/{r['_attempts']:5d} "

@@ -25,7 +25,7 @@
 | 4.4 | Gradient sanity | todo | |
 | 4.5 | Feasibility penalties | done | shallow/position/second: 0 on valid design, >0 with finite nonzero grad on failing ones (4 tests pass) |
 | 5.1 | Sampler | done | uniform thicknesses in bounds, n_h~U(1.33,1.41), /dn/~U(0.002,0.04) random sign |
-| 5.2 | Dataset generation | in-progress | running in background (165/372 configs at 72 min) |
+| 5.2 | Dataset generation | in-progress | restarted with per-config checkpoints after WinError 1450 (RAM) crash at 227/372 |
 | 5.3 | Splits | todo | |
 | 5.4 | Exploration figures | todo | |
 | 6.1 | Nearest-neighbour baseline | todo | |
@@ -67,3 +67,4 @@
 - 2026-12-09: 2.6: changed theta_c rule (see DECISIONS). 3.x done; TMM step 210 ms.
 - 2026-12-09: Compiled TF metric core: 256-design step fwd+bwd ~1.1 s (was minutes, eager). Refinement fixed-shape batch.
 - 2026-12-09: Waiting on dataset (190/372 at 83 min). User asked about GPU: declined (fp64, Windows TF, CPU-bound NumPy step; rule 8).
+- 2026-12-09: Dataset run 1 crashed (out of memory, 7.2 GB RAM at 92 % load); nothing saved. Added checkpoints, 6 workers.

@@ -121,7 +121,7 @@ class DipResult:
 
 
 def find_dips(n_stack: np.ndarray, d: np.ndarray, theta_lo: np.ndarray,
-              wavelength_nm: float = 633.0, chunk: int = 96) -> DipResult:
+              wavelength_nm: float = 633.0, chunk: int = 48) -> DipResult:
     """Main dip of each curve. n_stack (B, M) complex, d (B, M-2), theta_lo (B,) start of the scan."""
     B = n_stack.shape[0]
     outs = [
