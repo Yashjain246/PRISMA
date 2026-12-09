@@ -34,12 +34,12 @@
 | 6.4 | Baseline table | done | results/tables/baselines.csv |
 | 7.1 | Data pipeline | todo | |
 | 7.2 | Model | todo | |
-| 7.3 | Stage A warm start | todo | |
-| 7.4 | Stage B physics-in-the-loop | in-progress |  |
-| 7.5 | NN evaluation | todo | |
-| 7.6 | Refinement | in-progress | refine.py written; test: 8/12 successes from perturbed starts in 60 steps |
+| 7.3 | Stage A warm start | done | Stage A 40 epochs, val MSE 0.00134; val success 89.5% before Stage B |
+| 7.4 | Stage B physics-in-the-loop | done | 12 epochs (40 min): val subset success 94.4% |
+| 7.5 | NN evaluation | in-progress | val: NN-only 94.3% (10,772); test held out until final |
+| 7.6 | Refinement | in-progress | val: NN+refine K=100 99.8%, 0.028 s/target |
 | 8.1 | Acceptance thresholds | todo | |
-| 8.2 | Optimization ladder | todo | cap: 3 attempts (user instruction) |
+| 8.2 | Optimization ladder | done | not needed: all 8.1 goals met on val (0/3 attempts) |
 | 8.3 | Ablations | todo | |
 | 8.4 | Seeds | todo | 2 seeds (user instruction) |
 | 9.1 | Design tool core | in-progress | design.py written (target + rules modes, robustness, region plot, outputs); untested until a model exists |
@@ -56,10 +56,10 @@
 | 10.6 | Reproducibility | todo | |
 
 ## Current subtask
-7.3/7.4 full training run nn_base (background)
+8.3 ablations + 8.4 seed 1 (background, ~2 h)
 
 ## Next step
-7.5 evaluation, 7.6 NN+refine
+test-split evaluation, Phase 9 design tool
 
 ## Log
 - 2026-12-09: started. Python 3.13.15 only available (see DECISIONS.md).
@@ -72,3 +72,4 @@
 - 2026-12-09: Phase 5 committed; mode-hop rule added
 - 2026-12-09: 4.x done with full dataset
 - 2026-12-09: baselines done; RAM limited (0.8 GB free) -> 6 workers
+- 2026-12-09: nn_base meets goals on val

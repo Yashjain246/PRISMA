@@ -1,0 +1,56 @@
+"""Regenerate the project's results end to end.
+
+    python scripts/run_all.py            # full pipeline (many hours on a laptop CPU)
+    python scripts/run_all.py --small    # small dataset + short training, a quick functional check
+
+Steps: tests -> physics checks (Wark 2005, screens) -> dataset (+ splits) -> exploration figures ->
+metric-variant evaluation -> baselines -> training -> evaluation (val, test) -> ablations + seeds ->
+design-tool end-to-end runs -> final designs, heatmap and report figures.
+Each step is a separate process, so a failure stops the run with that step's message.
+"""
+import argparse
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PY = sys.executable
+ENV = dict(os.environ, PYTHONUTF8="1", TF_CPP_MIN_LOG_LEVEL="2")
+
+
+def step(name, args):
+    print(f"\n=== {name}: {' '.join(args)}", flush=True)
+    r = subprocess.run([PY, *args], cwd=ROOT, env=ENV)
+    if r.returncode:
+        raise SystemExit(f"step '{name}' failed (exit {r.returncode})")
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--small", action="store_true", help="small dataset and short training")
+    ap.add_argument("--jobs", type=int, default=6)
+    a = ap.parse_args()
+    j = str(a.jobs)
+    ds = "smoke" if a.small else "dataset"
+    step("tests", ["-m", "pytest", "-q", "-m", "not slow"])
+    step("Wark 2005 regression", ["-m", "sprint.wark2005"])
+    step("physics screens", ["-m", "sprint.screens"])
+    if a.small:
+        step("dataset (small)", ["-m", "sprint.dataset", "--small", "--out", ds, "--jobs", j])
+        step("training (smoke)", ["-m", "sprint.train", "--smoke", "--dataset", ds, "--out", "runs/smoke_all",
+                                  "--set", f"n_jobs={j}"])
+        print("\nsmall run finished: functional check only (results/ is not overwritten by smoke outputs)")
+        raise SystemExit(0)
+    step("dataset", ["-m", "sprint.dataset", "--jobs", j])
+    step("splits", ["-c", "from sprint.data import load_dataset, make_splits; make_splits(load_dataset())"])
+    step("dataset exploration", ["scripts/explore_dataset.py"])
+    step("metric variants (4.1/4.3/4.4)", ["scripts/eval_metric_variants.py"])
+    step("baselines", ["-m", "sprint.baselines", "--jobs", j])
+    step("training", ["-m", "sprint.train", "--out", "runs/nn_base", "--set", f"n_jobs={j}"])
+    step("evaluation (val)", ["-m", "sprint.evaluate", "--run", "runs/nn_base", "--split", "val", "--jobs", j])
+    step("ablations + seeds", ["scripts/run_ablations.py", "--jobs", j])
+    step("evaluation (test)", ["-m", "sprint.evaluate", "--run", "runs/nn_base", "--split", "test", "--jobs", j])
+    step("design tool end-to-end", ["scripts/e2e_design.py", "--jobs", j])
+    step("final designs + heatmap", ["scripts/final_designs.py", "--jobs", j])
+    step("report figures", ["scripts/report_figures.py"])

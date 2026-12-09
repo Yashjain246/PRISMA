@@ -139,7 +139,8 @@ def rules_refine(cfg, U0, nh, nd, rules, objective, steps=150, lr=0.05, n_jobs=1
     from .penalties import penalties
 
     B = len(cfg)
-    t = dict(cfg=cfg, n_h=np.full(B, nh), n_d=np.full(B, nd))
+    t = dict(cfg=cfg, n_h=np.broadcast_to(np.asarray(nh, float), (B,)).copy(),
+             n_d=np.broadcast_to(np.asarray(nd, float), (B,)).copy())
     z = tf.Variable(np.log(np.clip(U0, 1e-4, 1 - 1e-4) / (1 - np.clip(U0, 1e-4, 1 - 1e-4))))
     opt = tf.keras.optimizers.Adam(lr)
     best_u, best_key, best_m = U0.copy(), np.full(B, np.inf), None
