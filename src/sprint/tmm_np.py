@@ -13,6 +13,7 @@ from __future__ import annotations
 import numpy as np
 
 WAVELENGTH_NM = 633.0
+FAST_PATH = True  # real-arithmetic path for lossless layers (identical results; set False to compare)
 
 
 def reflectance(n, d, theta_deg, wavelength_nm: float = WAVELENGTH_NM) -> np.ndarray:
@@ -31,20 +32,53 @@ def reflectance(n, d, theta_deg, wavelength_nm: float = WAVELENGTH_NM) -> np.nda
     def qcos(nj):
         """ncos_j (decaying branch) and p-admittance q_j for layer index nj (..., 1)."""
         nc = np.sqrt(nj**2 - b2)
-        nc = np.where(nc.imag < 0, -nc, nc)
+        # decaying branch Im >= 0; if Im is at rounding level (lossless, propagating) take Re > 0
+        tiny = np.abs(nc.imag) <= 1e-13 * np.abs(nc)
+        nc = np.where((nc.imag < 0) & ~tiny | tiny & (nc.real < 0), -nc, nc)
         # exactly at a layer's critical angle ncos = 0 and s/q = 0/0; 1e-12 gives the correct limit
         nc = np.where(np.abs(nc) < 1e-12, 1e-12 + 0j, nc)
         return nc, nc / nj**2
 
-    nc0, q0 = qcos(n[..., 0:1])
+    real_beta = FAST_PATH and not np.any(n[..., 0].imag)
+    b2r = b2.real
+
+    def lossless(nj):
+        """Fast path for a real index with real β: n²−β² is real, so ncos is real (propagating) or
+        purely imaginary (evanescent). Same branch and 1e-12 guard as ``qcos``; returns ncos as
+        (rt, prop) with ncos = rt if prop else i*rt."""
+        x = nj.real**2 - b2r
+        rt = np.sqrt(np.abs(x))
+        small = rt < 1e-12
+        rt = np.where(small, 1e-12, rt)
+        prop = (x >= 0) | small
+        return rt, prop
+
+    def layer_q(nj):
+        if real_beta and not np.any(nj.imag):
+            rt, prop = lossless(nj)
+            nc = np.where(prop, rt + 0j, 1j * rt)
+            return nc, nc / nj**2
+        return qcos(nj)
+
+    nc0, q0 = layer_q(n[..., 0:1])
     m11 = np.ones_like(beta)
     m12 = np.zeros_like(beta)
     m21 = np.zeros_like(beta)
     m22 = np.ones_like(beta)
     for j in range(1, M - 1):
-        ncj, qj = qcos(n[..., j : j + 1])
-        phi = k0 * d[..., j - 1 : j] * ncj
-        c, s = np.cos(phi), np.sin(phi)
+        nj = n[..., j : j + 1]
+        if real_beta and not np.any(nj.imag):
+            rt, prop = lossless(nj)
+            psi = k0 * d[..., j - 1 : j] * rt
+            # propagating: cos/sin of a real phase; evanescent: cos(iψ) = cosh ψ, sin(iψ) = i sinh ψ
+            c = np.where(prop, np.cos(psi), np.cosh(np.where(prop, 0.0, psi))) + 0j
+            s = np.where(prop, np.sin(psi) + 0j, 1j * np.sinh(np.where(prop, 0.0, psi)))
+            ncj = np.where(prop, rt + 0j, 1j * rt)
+            qj = ncj / nj**2
+        else:
+            ncj, qj = qcos(nj)
+            phi = k0 * d[..., j - 1 : j] * ncj
+            c, s = np.cos(phi), np.sin(phi)
         a12 = -1j * s / qj
         a21 = -1j * qj * s
         m11, m12, m21, m22 = (
@@ -53,7 +87,7 @@ def reflectance(n, d, theta_deg, wavelength_nm: float = WAVELENGTH_NM) -> np.nda
             m21 * c + m22 * a21,
             m21 * a12 + m22 * c,
         )
-    _, qs = qcos(n[..., M - 1 : M])
+    _, qs = layer_q(n[..., M - 1 : M])
     a = (m11 + m12 * qs) * q0
     b = m21 + m22 * qs
     r = (a - b) / (a + b)

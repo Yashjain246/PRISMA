@@ -1,0 +1,1 @@
+4.1 window parity on 109 dataset designs: identical=True, all found=True, all valid=True, time 9.4s (86.15 ms/design, 8 jobs)

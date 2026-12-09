@@ -35,7 +35,7 @@ def generate_config(cfg_id: int, quota: int, max_mult: int, batch: int, seed: in
         db, dm, dbsa = sample_thicknesses(rng, batch)
         nh, nd = sample_indices(rng, batch)
         nl, d = design_arrays(np.full(batch, cfg_id), db, dm, dbsa)
-        m = measure_batch(nl, d, nh, nd)
+        m = measure_batch(nl, d, nh, nd, early_reject=True)
         v = m["valid"]
         np.add.at(reasons, m["reason"], 1)
         for k, arr in zip(["d_buffer", "d_metal", "d_bsa", "n_h", "n_d"], [db, dm, dbsa, nh, nd]):

@@ -244,7 +244,7 @@ def _find_dips_chunk(n_stack, d, theta_lo, wl) -> DipResult:
 
 # --------------------------------------------------------------------------- full measurement
 def measure_batch(layers_n: np.ndarray, d: np.ndarray, n_h, n_d, n_prism: float = 1.51508,
-                  wavelength_nm: float = 633.0) -> dict[str, np.ndarray]:
+                  wavelength_nm: float = 633.0, early_reject: bool = False) -> dict[str, np.ndarray]:
     """Exact metrics for B designs.
 
     layers_n : (B, N) complex internal-layer indices, d : (B, N) thicknesses (nm),
@@ -252,6 +252,9 @@ def measure_batch(layers_n: np.ndarray, d: np.ndarray, n_h, n_d, n_prism: float 
     Returns a dict of (B,) arrays: theta_c (healthy), theta_c_d, theta_res, R_min, fwhm, theta_res_d, R_min_d, fwhm_d,
     S (deg/RIU), FoM (1/RIU), DA (1/deg), depth2, theta2, valid (bool), reason (int bit flags),
     and the fine windows (fine_lo/hi, fine_lo_d/hi_d) used for the final metrics.
+
+    ``early_reject``: measure the diseased curve only for designs whose healthy dip is valid
+    (dataset generation); rejected designs get NaN diseased metrics and are invalid.
     """
     v = _p()["validity"]
     layers_n = np.atleast_2d(np.asarray(layers_n, np.complex128))
@@ -268,7 +271,6 @@ def measure_batch(layers_n: np.ndarray, d: np.ndarray, n_h, n_d, n_prism: float 
     st_h = np.concatenate([pr, layers_n, n_h[:, None].astype(np.complex128)], 1)
     st_d = np.concatenate([pr, layers_n, n_d[:, None].astype(np.complex128)], 1)
     H = find_dips(st_h, d, th_c, wavelength_nm)
-    D = find_dips(st_d, d, th_c_d, wavelength_nm)
 
     def dip_ok(X, tc):
         in_range = (X.theta_res > tc + v["theta_c_margin_deg"]) & (X.theta_res < v["theta_max_deg"])
@@ -276,6 +278,15 @@ def measure_batch(layers_n: np.ndarray, d: np.ndarray, n_h, n_d, n_prism: float 
         return in_range, dom, np.isfinite(X.fwhm)
 
     rng_h, dom_h, fw_h = dip_ok(H, th_c)
+    if early_reject:
+        keep = np.nonzero(H.found & rng_h & dom_h & fw_h & (H.R_min <= v["rmin_max"]))[0]
+        Dk = find_dips(st_d[keep], d[keep], th_c_d[keep], wavelength_nm)
+        D = DipResult(*[np.full(B, np.nan) for _ in DipResult.__dataclass_fields__])
+        D.found = np.zeros(B, bool)
+        for f in DipResult.__dataclass_fields__:
+            getattr(D, f)[keep] = getattr(Dk, f)
+    else:
+        D = find_dips(st_d, d, th_c_d, wavelength_nm)
     rng_d, dom_d, fw_d = dip_ok(D, th_c_d)
     reason = np.zeros(B, int)
     reason |= np.where(~H.found, NO_DIP, 0)

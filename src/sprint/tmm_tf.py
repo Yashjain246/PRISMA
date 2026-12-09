@@ -22,7 +22,10 @@ F64 = tf.float64
 def _qcos(nj: tf.Tensor, b2: tf.Tensor):
     """Decaying-branch n_j cos(theta_j) and p-admittance q_j; nj (B,1), b2 (B,A)."""
     nc = tf.sqrt(nj * nj - b2)
-    nc = tf.where(tf.math.imag(nc) < 0, -nc, nc)
+    # decaying branch Im >= 0; if Im is at rounding level (lossless, propagating) take Re > 0
+    im, re = tf.math.imag(nc), tf.math.real(nc)
+    tiny = tf.abs(im) <= 1e-13 * tf.abs(nc)
+    nc = tf.where(((im < 0) & ~tiny) | (tiny & (re < 0)), -nc, nc)
     # exactly at a layer's critical angle ncos = 0 and s/q = 0/0; 1e-12 gives the correct limit
     nc = tf.where(tf.abs(nc) < 1e-12, tf.constant(1e-12 + 0j, C128), nc)
     return nc, nc / (nj * nj)

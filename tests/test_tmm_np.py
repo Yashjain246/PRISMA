@@ -86,7 +86,29 @@ def test_batched_equals_loop():
     theta = np.linspace(50, 89, 101)
     Rb = reflectance(ns, ds, theta)
     for i in range(20):
-        assert np.allclose(Rb[i], reflectance(ns[i], ds[i], theta), atol=0, rtol=0)
+        # a single row can take the lossless fast path while the mixed batch takes the general one
+        assert np.max(np.abs(Rb[i] - reflectance(ns[i], ds[i], theta))) < 1e-13
+
+
+def test_fast_path_equals_general():
+    import sprint.tmm_np as T
+
+    rng = np.random.default_rng(4)
+    from sprint.sampler import sample_designs
+    from sprint.tmm_np import stack
+
+    D = sample_designs(rng, 300)
+    nl, d = D.arrays()
+    n = stack(1.51508, nl, D.n_h)
+    th = np.linspace(55, 89.9, 400)[None].repeat(300, 0)
+    R1 = reflectance(n, d, th)
+    T.FAST_PATH = False
+    try:
+        R2 = reflectance(n, d, th)
+    finally:
+        T.FAST_PATH = True
+    print(f"fast vs general: {np.abs(R1 - R2).max():.2e}")
+    assert np.abs(R1 - R2).max() < 1e-12
 
 
 def test_single_interface_fresnel():

@@ -91,9 +91,16 @@ def _gather(x, i):
     return tf.gather(x, i, axis=1, batch_dims=1)
 
 
-def interp_metrics(theta: tf.Tensor, R: tf.Tensor) -> dict[str, tf.Tensor]:
+def interp_metrics(theta: tf.Tensor, R: tf.Tensor, crossing: str = "iqi") -> dict[str, tf.Tensor]:
     """Variant (I). theta (B,P) constant grid, R (B,P) differentiable. NaN-free outputs; ``ok`` flags
-    rows whose minimum is interior and whose two half-level crossings exist."""
+    rows whose minimum is interior and whose two half-level crossings exist.
+
+    ``crossing``: "linear" (same as the exact metrics) or "iqi" (default): inverse quadratic
+    interpolation through the 3 flank points next to the crossing. Values agree to ~1e-5 relative,
+    but the linear version's *slope* oscillates as a crossing passes grid nodes; FWHM's derivative is
+    a small difference of two large crossing velocities, so that oscillation corrupts ∂FWHM/∂d
+    (DECISIONS.md, 4.4). IQI error is O(step³), which removes the problem.
+    """
     P = R.shape[1]
     Rs = tf.stop_gradient(R)
     i = tf.argmin(Rs, axis=1, output_type=tf.int32)
@@ -107,7 +114,7 @@ def interp_metrics(theta: tf.Tensor, R: tf.Tensor) -> dict[str, tf.Tensor]:
     step = _gather(theta, ic + 1) - _gather(theta, ic)
     th_res = _gather(theta, ic) + off * step
     Rv = tf.where(pos, y1 - (y2 - y0) ** 2 / (8.0 * sden), y1)
-    Rv = tf.minimum(tf.maximum(Rv, 0.0), y1)
+    Rv = tf.minimum(Rv, y1)  # no clip at 0: keeps dR_min/dd where the vertex is ~0 (DECISIONS 4.4)
     h = 0.5 * (Rv + 1.0)
 
     # crossing indices without gradient
@@ -128,7 +135,36 @@ def interp_metrics(theta: tf.Tensor, R: tf.Tensor) -> dict[str, tf.Tensor]:
         dR = tf.where(tf.abs(tf.stop_gradient(dR)) > 0, dR, tf.ones_like(dR))
         return ta + (h - Ra) * (tb - ta) / dR
 
-    tl, tr = cross(jl, jl + 1), cross(jr - 1, jr)
+    def iqi(j0, j1, j2):
+        """θ at R = h from the inverse quadratic through 3 monotone flank points."""
+        t = [_gather(theta, j) for j in (j0, j1, j2)]
+        r = [_gather(R, j) for j in (j0, j1, j2)]
+
+        def sd(x):  # safe denominator
+            return tf.where(tf.abs(tf.stop_gradient(x)) > 1e-300, x, tf.ones_like(x) * 1e-300)
+
+        out = 0.0
+        for k in range(3):
+            a, b = [m for m in range(3) if m != k]
+            out = out + t[k] * (h - r[a]) * (h - r[b]) / sd((r[k] - r[a]) * (r[k] - r[b]))
+        return out
+
+    if crossing == "iqi":
+        # left: jl (above h) and the next two points towards the minimum; right: mirror image
+        jl3 = tf.clip_by_value(jl, 0, P - 3)
+        jr3 = tf.clip_by_value(jr, 2, P - 1)
+        tl, tr = iqi(jl3, jl3 + 1, jl3 + 2), iqi(jr3 - 2, jr3 - 1, jr3)
+        # fall back to linear where the 3 points are not strictly monotone (e.g. next to the minimum)
+        def mono(j0, sign):
+            r0, r1, r2 = (_gather(Rs, j) for j in (j0, j0 + 1, j0 + 2))
+            return (sign * (r1 - r0) > 0) & (sign * (r2 - r1) > 0)
+
+        ml = mono(jl3, -1.0)
+        mr = mono(jr3 - 2, 1.0)
+        tl = tf.where(ml, tl, cross(jl, jl + 1))
+        tr = tf.where(mr, tr, cross(jr - 1, jr))
+    else:
+        tl, tr = cross(jl, jl + 1), cross(jr - 1, jr)
     ok = has_l & has_r & ~edge
     width = theta[:, -1] - theta[:, 0]
     fwhm = tf.where(ok, tr - tl, tf.stop_gradient(width))
