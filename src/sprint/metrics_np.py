@@ -32,6 +32,7 @@ SHALLOW = 4
 SECOND_DIP = 8
 NO_FWHM = 16
 DISEASED_BAD = 32
+MODE_HOP = 64
 
 REASONS = {
     NO_DIP: "no dip",
@@ -40,6 +41,7 @@ REASONS = {
     SECOND_DIP: "second dip > 50% of main depth",
     NO_FWHM: "FWHM undefined",
     DISEASED_BAD: "diseased dip invalid",
+    MODE_HOP: "healthy and diseased dips are different modes (dip shift not continuous)",
 }
 
 
@@ -295,6 +297,23 @@ def measure_batch(layers_n: np.ndarray, d: np.ndarray, n_h, n_d, n_prism: float 
     reason |= np.where(H.found & ~dom_h, SECOND_DIP, 0)
     reason |= np.where(H.found & ~fw_h, NO_FWHM, 0)
     reason |= np.where(~(D.found & rng_d & dom_d & fw_d), DISEASED_BAD, 0)
+
+    # dip continuity: the dip at the mid index must lie near the midpoint of the two dips.
+    # A linear (or gently curved) shift gives nonlin ~ 0; a hop to another mode gives ~0.5.
+    nonlin = np.full(B, np.nan)
+    cmax = v.get("continuity_max")
+    if cmax is not None:
+        chk = np.nonzero(reason == OK)[0]
+        if chk.size:
+            n_m = 0.5 * (n_h[chk] + n_d[chk])
+            st_m = np.concatenate([pr[chk], layers_n[chk], n_m[:, None].astype(np.complex128)], 1)
+            M = find_dips(st_m, d[chk], critical_angle_deg(n_m, n_prism), wavelength_nm)
+            half = 0.5 * (H.theta_res[chk] + D.theta_res[chk])
+            span = np.abs(D.theta_res[chk] - H.theta_res[chk])
+            with np.errstate(divide="ignore", invalid="ignore"):
+                nl = np.where(M.found, np.abs(M.theta_res - half) / np.maximum(span, 1e-9), np.inf)
+            nonlin[chk] = nl
+            reason[chk] |= np.where(nl > cmax, MODE_HOP, 0)
     valid = reason == OK
 
     dn = n_d - n_h
@@ -306,7 +325,7 @@ def measure_batch(layers_n: np.ndarray, d: np.ndarray, n_h, n_d, n_prism: float 
         theta_c=th_c, theta_c_d=th_c_d, theta_res=H.theta_res, R_min=H.R_min, fwhm=H.fwhm,
         theta_res_d=D.theta_res, R_min_d=D.R_min, fwhm_d=D.fwhm,
         S=S, FoM=FoM, DA=DA, depth2=H.depth2, theta2=H.theta2, depth2_d=D.depth2,
-        valid=valid, reason=reason,
+        valid=valid, reason=reason, nonlin=nonlin,
         fine_lo=H.fine_lo, fine_hi=H.fine_hi, fine_lo_d=D.fine_lo, fine_hi_d=D.fine_hi,
     )
 

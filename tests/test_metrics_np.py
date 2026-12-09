@@ -47,3 +47,23 @@ def test_metrics_vs_bruteforce():
     assert dth.max() <= 5e-4
     assert dF.max() <= 5e-3
     assert dR.max() <= 1e-3
+
+
+def test_mode_hop_flagged():
+    """A healthy/diseased pair whose dips are different modes (dataset row with S ~ 2957 deg/RIU)
+    must be invalid (MODE_HOP); the same stack with a small index step stays valid."""
+    from sprint.configs import all_configs, layer_indices, thicknesses
+    from sprint.metrics_np import MODE_HOP
+
+    cfg = all_configs()[310]
+    assert cfg.name == "TeflonAF/Ag/BSA"
+    nl = layer_indices(cfg)[None]
+    d = thicknesses(cfg, 598.6192677491175, 37.45023478304111, 7.091597583476316)[None]
+    hop = measure_batch(nl, d, 1.3630764368059642, 1.369244178930793)
+    assert hop["reason"][0] & MODE_HOP and not hop["valid"][0]
+    assert hop["nonlin"][0] > 0.2
+    # valid dataset row (MgF2/Ag/BSA): continuous shift
+    good_cfg = [c for c in all_configs() if c.name == "MgF2/Ag/BSA"][0]
+    g = measure_batch(layer_indices(good_cfg)[None], thicknesses(good_cfg, 623.4590257412146, 44.3051218910446, 2.092403437724845)[None],
+                      1.3300653539367413, 1.3531938712233782)
+    assert g["valid"][0] and g["nonlin"][0] < 0.1

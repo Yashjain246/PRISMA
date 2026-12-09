@@ -16,6 +16,7 @@ validity:
   theta_max_deg: 85.0
   rmin_max: 0.1
   second_dip_ratio: 0.5
+  continuity_max: 0.15     # |theta(n_mid) - mean(theta_h, theta_d)| / |theta_d - theta_h|; null disables (DECISIONS 5.2b)
 grid:
   coarse_step_deg: 0.01
   coarse_max_deg: 89.9

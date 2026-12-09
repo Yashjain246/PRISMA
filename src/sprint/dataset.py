@@ -111,10 +111,11 @@ def main(argv=None):
             print(f"pool error ({e!r}); resuming from checkpoints (attempt {attempt + 1})", flush=True)
             time.sleep(10)
     parts = [load_part(part_dir / f"{i:03d}.npz") for i in ids if (part_dir / f"{i:03d}.npz").exists()]
-    from .metrics_np import DISEASED_BAD, NO_DIP, NO_FWHM, OUT_OF_RANGE, SECOND_DIP, SHALLOW
+    from .metrics_np import DISEASED_BAD, MODE_HOP, NO_DIP, NO_FWHM, OUT_OF_RANGE, SECOND_DIP, SHALLOW
 
     names = {NO_DIP: "no_dip", OUT_OF_RANGE: "out_of_range", SHALLOW: "rmin_gt_0p1",
-             SECOND_DIP: "second_dip", NO_FWHM: "no_fwhm", DISEASED_BAD: "diseased_bad"}
+             SECOND_DIP: "second_dip", NO_FWHM: "no_fwhm", DISEASED_BAD: "diseased_bad",
+             MODE_HOP: "mode_hop"}
     acc = []
     for r in parts:
         c = cfgs[r["_cfg"]]
