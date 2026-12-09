@@ -39,9 +39,9 @@
 | 7.5 | NN evaluation | todo | |
 | 7.6 | Refinement | in-progress | refine.py written; test: 8/12 successes from perturbed starts in 60 steps |
 | 8.1 | Acceptance thresholds | todo | |
-| 8.2 | Optimization ladder | todo | |
+| 8.2 | Optimization ladder | todo | cap: 3 attempts (user instruction) |
 | 8.3 | Ablations | todo | |
-| 8.4 | Seeds | todo | |
+| 8.4 | Seeds | todo | 2 seeds (user instruction) |
 | 9.1 | Design tool core | in-progress | design.py written (target + rules modes, robustness, region plot, outputs); untested until a model exists |
 | 9.2 | Robustness | todo | |
 | 9.3 | Infeasible targets & rules mode | todo | |
@@ -68,3 +68,4 @@
 - 2026-12-09: Compiled TF metric core: 256-design step fwd+bwd ~1.1 s (was minutes, eager). Refinement fixed-shape batch.
 - 2026-12-09: Waiting on dataset (190/372 at 83 min). User asked about GPU: declined (fp64, Windows TF, CPU-bound NumPy step; rule 8).
 - 2026-12-09: Dataset run 1 crashed (out of memory, 7.2 GB RAM at 92 % load); nothing saved. Added checkpoints, 6 workers.
+- 2026-12-09: User: cap ladder at 3 attempts, use 2 seeds.
