@@ -1,0 +1,11 @@
+numpy
+scipy
+pandas
+matplotlib
+pyyaml
+tqdm
+joblib
+pytest
+tmm
+tensorflow-cpu>=2.20; platform_system=="Windows"
+tensorflow>=2.20; platform_system!="Windows"
