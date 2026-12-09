@@ -17,7 +17,7 @@ import pandas as pd
 from joblib import Parallel, delayed
 
 from .configs import all_configs
-from .metrics_np import measure_batch
+from .metrics_np import MODE_HOP, measure_batch
 from .sampler import design_arrays, sample_indices, sample_thicknesses
 from .settings import DATA, load_yaml
 
@@ -30,7 +30,7 @@ def generate_config(cfg_id: int, quota: int, max_mult: int, batch: int, seed: in
     rng = np.random.default_rng([seed, cfg_id])
     out = {k: [] for k in ["d_buffer", "d_metal", "d_bsa", "n_h", "n_d"] + KEEP}
     attempts, n_valid = 0, 0
-    reasons = np.zeros(64, int)
+    reasons = np.zeros(2 * MODE_HOP, int)  # reason codes are bit sums below 2*MODE_HOP
     while n_valid < quota and attempts < quota * max_mult:
         db, dm, dbsa = sample_thicknesses(rng, batch)
         nh, nd = sample_indices(rng, batch)

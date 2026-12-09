@@ -10,6 +10,7 @@ Each step is a separate process, so a failure stops the run with that step's mes
 """
 import argparse
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -51,11 +52,16 @@ if __name__ == "__main__":
     ap.add_argument("--jobs", type=int, default=6)
     a = ap.parse_args()
     j = str(a.jobs)
-    ds = "smoke" if a.small else "dataset"
+    ds = "smoke_all" if a.small else "dataset"
     step("tests", ["-m", "pytest", "-q", "-m", "not slow"])
     step("Wark 2005 regression", ["-m", "sprint.wark2005"])
     step("physics screens", ["-m", "sprint.screens"])
     if a.small:
+        # fresh small dataset every time: stale checkpoints/splits/normalizer would not match the new data
+        from sprint.settings import DATA
+        shutil.rmtree(DATA / f"{ds}_parts", ignore_errors=True)
+        for suffix in ("_splits.npz", "_norm.json"):
+            (DATA / f"{ds}{suffix}").unlink(missing_ok=True)
         step("dataset (small)", ["-m", "sprint.dataset", "--small", "--out", ds, "--jobs", j])
         step("training (smoke)", ["-m", "sprint.train", "--smoke", "--dataset", ds, "--out", "runs/smoke_all",
                                   "--set", f"n_jobs={j}"])

@@ -53,13 +53,13 @@
 | 10.3 | Publication figures | done | 7 report figures + heatmap + per-preset R(theta), 300 dpi PNG+PDF |
 | 10.4 | REPORT.md | done | REPORT.md: method, validation, results, materials map, limitations |
 | 10.5 | Beginner documentation | done | docs/EXPLAINER.md + notebooks/walkthrough.py |
-| 10.6 | Reproducibility | todo | |
+| 10.6 | Reproducibility | done | run_all --small passes end to end (tests 22 passed + Wark + screens + small dataset + smoke training); full pytest 23 passed; README |
 
 ## Current subtask
-10.1/10.2 final designs + heatmap (background)
+none - all subtasks done
 
 ## Next step
-10.3 figures, 10.4 REPORT
+Hand-over: professor's open questions (CLAUDE.md Part E); optional full run_all to regenerate everything
 
 ## Log
 - 2026-12-09: started. Python 3.13.15 only available (see DECISIONS.md).
@@ -77,3 +77,4 @@
 - 2026-12-10: final model = nn_final_seed1
 - 2026-12-10: test eval done
 - 2026-12-10: Phase 9 done
+- 2026-12-10: 10.6: fixed reason-counter overflow (mode-hop bit) and stale smoke splits in run_all --small; small pipeline green
