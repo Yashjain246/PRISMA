@@ -1,6 +1,6 @@
 """Phase 10.3 publication figures (300 dpi PNG + PDF in results/figures/report_*).
 
-1. pipeline diagram; 2. training curves (runs/nn_base/history.csv); 3. differentiable vs exact metric
+1. pipeline diagram; 2. training curves (results/model/history.csv); 3. differentiable vs exact metric
 scatter (500 validation designs, computed here); 4. NN vs baselines (results/tables/baselines.csv);
 5. ablations (results/tables/ablations.csv); 6. robustness of the end-to-end designs
 (results/designs/e2e/*/designs.json); 7. 2D-layer FoM penalty relative to BSA (results/tables/fom_map.csv).
@@ -53,7 +53,7 @@ def pipeline():
 
 
 def training_curves():
-    h = pd.read_csv(ROOT / "runs" / "nn_base" / "history.csv")
+    h = pd.read_csv(RESULTS / "model" / "history.csv")  # final model
     a, b = h[h.stage == "A"], h[(h.stage == "B")]
     fig, ax = plt.subplots(1, 3, figsize=(13, 3.4))
     ax[0].plot(a.epoch, a.train_mse, color=SERIES[0], label="train")
@@ -152,6 +152,15 @@ def robustness():
         ax[1].scatter(q.fwhm, q.theta_std, s=18, color=col, label=mtl)
     ax[0].set(xscale="log", xlabel="FWHM (deg)", ylabel="±5 % thickness yield (%)")
     ax[1].set(xscale="log", yscale="log", xlabel="FWHM (deg)", ylabel="θ_res spread, std (deg)")
+    from matplotlib.ticker import FormatStrFormatter, NullFormatter
+
+    for a_ in ax:
+        a_.set_xticks([0.02, 0.05, 0.1, 0.2, 0.5, 1.0])
+        a_.xaxis.set_minor_formatter(NullFormatter())
+        a_.xaxis.set_major_formatter(FormatStrFormatter("%g"))
+    ax[1].set_yticks([0.03, 0.05, 0.1, 0.2])
+    ax[1].yaxis.set_minor_formatter(NullFormatter())
+    ax[1].yaxis.set_major_formatter(FormatStrFormatter("%g"))
     ax[0].legend(frameon=False)
     fig.suptitle("Fabrication robustness of returned designs (200 Monte-Carlo samples each)", fontsize=10)
     fig.tight_layout()

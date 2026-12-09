@@ -42,13 +42,13 @@
 | 8.2 | Optimization ladder | done | not needed: all 8.1 goals met on val (0/3 attempts) |
 | 8.3 | Ablations | done | keep warm start (+57.5 pts) and (I) (-5.4% FWHM err); drop penalties, theta_c input |
 | 8.4 | Seeds | done | 2 seeds: NN-only 94.46+-0.45%, NN+refine 99.85+-0.05% (val) |
-| 9.1 | Design tool core | in-progress | design.py written (target + rules modes, robustness, region plot, outputs); untested until a model exists |
-| 9.2 | Robustness | todo | |
-| 9.3 | Infeasible targets & rules mode | todo | |
-| 9.4 | Achievable-region plot | todo | |
-| 9.5 | Output | todo | |
-| 9.6 | End-to-end tests | in-progress |  |
-| 10.1 | Best designs per case | todo | |
+| 9.1 | Design tool core | done | filter -> NN over configs -> exact grading -> refine top 20 -> diverse top 5 |
+| 9.2 | Robustness | done | 200-sample +-5% Monte Carlo yield + FWHM/theta spread per design |
+| 9.3 | Infeasible targets & rules mode | done | closest designs + limiting constraint; rules mode with several NN queries |
+| 9.4 | Achievable-region plot | done | achievable_region.png per query |
+| 9.5 | Output | done | JSON + markdown + R(theta) plots in results/designs/<ts>/ |
+| 9.6 | End-to-end tests | done | 12/12 cases complete, no issues (results/tables/e2e_design.csv) |
+| 10.1 | Best designs per case | in-progress |  |
 | 10.2 | Design-space heatmap | todo | |
 | 10.3 | Publication figures | todo | |
 | 10.4 | REPORT.md | todo | |
@@ -56,10 +56,10 @@
 | 10.6 | Reproducibility | todo | |
 
 ## Current subtask
-9.6 end-to-end design tool runs
+10.1/10.2 final designs + heatmap (background)
 
 ## Next step
-Phase 10
+10.3 figures, 10.4 REPORT
 
 ## Log
 - 2026-12-09: started. Python 3.13.15 only available (see DECISIONS.md).
@@ -76,3 +76,4 @@ Phase 10
 - 2026-12-09: ablations done
 - 2026-12-10: final model = nn_final_seed1
 - 2026-12-10: test eval done
+- 2026-12-10: Phase 9 done
