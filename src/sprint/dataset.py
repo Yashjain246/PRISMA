@@ -87,13 +87,30 @@ def main(argv=None):
     parts = [load_part(part_dir / f"{i:03d}.npz") for i in ids if (part_dir / f"{i:03d}.npz").exists()]
     todo = [i for i in ids if not (part_dir / f"{i:03d}.npz").exists()]
     print(f"resuming: {len(parts)} configurations already done, {len(todo)} to go", flush=True)
-    gen = Parallel(n_jobs=a.jobs, return_as="generator_unordered")(
-        delayed(generate_config)(i, quota, mult, cfgd["batch"], cfgd["seed"], part_dir) for i in todo)
-    for k, r in enumerate(gen, len(parts) + 1):
-        parts.append(r)
-        print(f"[{time.time() - t0:7.0f}s] {k}/{len(ids)} {cfgs[r['_cfg']].name:22s} "
-              f"valid={r['_valid']:5d}/{r['_attempts']:5d} "
-              f"total={sum(len(p['cfg']) for p in parts)}", flush=True)
+    # concurrent.futures waits on process handles; joblib's 10 ms sleep-polling loop died twice with
+    # WinError 1450 under memory pressure (DECISIONS.md 5.2). On any pool error: resume from checkpoints.
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+
+    k = len(parts)
+    for attempt in range(20):
+        todo = [i for i in ids if not (part_dir / f"{i:03d}.npz").exists()]
+        if not todo:
+            break
+        try:
+            with ProcessPoolExecutor(max_workers=a.jobs) as ex:
+                futs = [ex.submit(generate_config, i, quota, mult, cfgd["batch"], cfgd["seed"], part_dir)
+                        for i in todo]
+                for f in as_completed(futs):
+                    r = f.result()
+                    parts.append(r)
+                    k += 1
+                    print(f"[{time.time() - t0:7.0f}s] {k}/{len(ids)} {cfgs[r['_cfg']].name:22s} "
+                          f"valid={r['_valid']:5d}/{r['_attempts']:5d} "
+                          f"total={sum(len(p['cfg']) for p in parts)}", flush=True)
+        except Exception as e:  # noqa: BLE001 - logged, then resumed from checkpoints
+            print(f"pool error ({e!r}); resuming from checkpoints (attempt {attempt + 1})", flush=True)
+            time.sleep(10)
+    parts = [load_part(part_dir / f"{i:03d}.npz") for i in ids if (part_dir / f"{i:03d}.npz").exists()]
     from .metrics_np import DISEASED_BAD, NO_DIP, NO_FWHM, OUT_OF_RANGE, SECOND_DIP, SHALLOW
 
     names = {NO_DIP: "no_dip", OUT_OF_RANGE: "out_of_range", SHALLOW: "rmin_gt_0p1",
