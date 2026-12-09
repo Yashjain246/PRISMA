@@ -36,7 +36,7 @@ def test_metrics_vs_bruteforce():
     dth, dR, dF, dS = [], [], [], []
     for i in range(N_DESIGNS):
         t, r, f = brute(nl[i], d[i], nh[i], m["theta_c"][i])
-        td, _, _ = brute(nl[i], d[i], nd[i], m["theta_c"][i])
+        td, _, _ = brute(nl[i], d[i], nd[i], m["theta_c_d"][i])
         dth.append(abs(t - m["theta_res"][i]))
         dR.append(abs(r - m["R_min"][i]))
         dF.append(abs(f - m["fwhm"][i]) / f)

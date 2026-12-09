@@ -32,6 +32,8 @@ def reflectance(n, d, theta_deg, wavelength_nm: float = WAVELENGTH_NM) -> np.nda
         """ncos_j (decaying branch) and p-admittance q_j for layer index nj (..., 1)."""
         nc = np.sqrt(nj**2 - b2)
         nc = np.where(nc.imag < 0, -nc, nc)
+        # exactly at a layer's critical angle ncos = 0 and s/q = 0/0; 1e-12 gives the correct limit
+        nc = np.where(np.abs(nc) < 1e-12, 1e-12 + 0j, nc)
         return nc, nc / nj**2
 
     nc0, q0 = qcos(n[..., 0:1])

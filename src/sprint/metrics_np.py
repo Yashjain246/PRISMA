@@ -249,7 +249,7 @@ def measure_batch(layers_n: np.ndarray, d: np.ndarray, n_h, n_d, n_prism: float 
 
     layers_n : (B, N) complex internal-layer indices, d : (B, N) thicknesses (nm),
     n_h, n_d : (B,) or scalars, healthy and diseased sample indices.
-    Returns a dict of (B,) arrays: theta_c, theta_res, R_min, fwhm, theta_res_d, R_min_d, fwhm_d,
+    Returns a dict of (B,) arrays: theta_c (healthy), theta_c_d, theta_res, R_min, fwhm, theta_res_d, R_min_d, fwhm_d,
     S (deg/RIU), FoM (1/RIU), DA (1/deg), depth2, theta2, valid (bool), reason (int bit flags),
     and the fine windows (fine_lo/hi, fine_lo_d/hi_d) used for the final metrics.
     """
@@ -259,20 +259,24 @@ def measure_batch(layers_n: np.ndarray, d: np.ndarray, n_h, n_d, n_prism: float 
     B = layers_n.shape[0]
     n_h = np.broadcast_to(np.asarray(n_h, float), (B,)).copy()
     n_d = np.broadcast_to(np.asarray(n_d, float), (B,)).copy()
-    th_c = critical_angle_deg(np.maximum(n_h, n_d), n_prism)
+    if v.get("theta_c_rule", "own") == "max":  # plan B7: both curves vs the larger index
+        th_c = th_c_d = critical_angle_deg(np.maximum(n_h, n_d), n_prism)
+    else:  # each curve vs its own sample's critical angle (DECISIONS.md, 2.6)
+        th_c = critical_angle_deg(n_h, n_prism)
+        th_c_d = critical_angle_deg(n_d, n_prism)
     pr = np.full((B, 1), n_prism, np.complex128)
     st_h = np.concatenate([pr, layers_n, n_h[:, None].astype(np.complex128)], 1)
     st_d = np.concatenate([pr, layers_n, n_d[:, None].astype(np.complex128)], 1)
     H = find_dips(st_h, d, th_c, wavelength_nm)
-    D = find_dips(st_d, d, th_c, wavelength_nm)
+    D = find_dips(st_d, d, th_c_d, wavelength_nm)
 
-    def dip_ok(X):
-        in_range = (X.theta_res > th_c + v["theta_c_margin_deg"]) & (X.theta_res < v["theta_max_deg"])
+    def dip_ok(X, tc):
+        in_range = (X.theta_res > tc + v["theta_c_margin_deg"]) & (X.theta_res < v["theta_max_deg"])
         dom = X.depth2 <= v["second_dip_ratio"] * (1 - X.R_min)
         return in_range, dom, np.isfinite(X.fwhm)
 
-    rng_h, dom_h, fw_h = dip_ok(H)
-    rng_d, dom_d, fw_d = dip_ok(D)
+    rng_h, dom_h, fw_h = dip_ok(H, th_c)
+    rng_d, dom_d, fw_d = dip_ok(D, th_c_d)
     reason = np.zeros(B, int)
     reason |= np.where(~H.found, NO_DIP, 0)
     reason |= np.where(H.found & ~rng_h, OUT_OF_RANGE, 0)
@@ -288,7 +292,7 @@ def measure_batch(layers_n: np.ndarray, d: np.ndarray, n_h, n_d, n_prism: float 
         FoM = S / H.fwhm
         DA = 1.0 / H.fwhm
     return dict(
-        theta_c=th_c, theta_res=H.theta_res, R_min=H.R_min, fwhm=H.fwhm,
+        theta_c=th_c, theta_c_d=th_c_d, theta_res=H.theta_res, R_min=H.R_min, fwhm=H.fwhm,
         theta_res_d=D.theta_res, R_min_d=D.R_min, fwhm_d=D.fwhm,
         S=S, FoM=FoM, DA=DA, depth2=H.depth2, theta2=H.theta2, depth2_d=D.depth2,
         valid=valid, reason=reason,

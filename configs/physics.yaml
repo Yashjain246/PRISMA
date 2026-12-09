@@ -10,6 +10,8 @@ bounds_nm:
   metal: [15.0, 50.0]
   bsa: [2.0, 10.0]
 validity:
+  # own: each dip vs its own sample's critical angle (DECISIONS 2.6); max: plan B7 (larger index)
+  theta_c_rule: own
   theta_c_margin_deg: 0.05
   theta_max_deg: 85.0
   rmin_max: 0.1

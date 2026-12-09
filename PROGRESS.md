@@ -14,12 +14,12 @@
 | 2.3 | Exact metrics | done | 3-stage zoom, top-3 candidates; 13 ms/design |
 | 2.4 | Metric accuracy test | done | 300 designs: max dtheta 8.4e-6 deg, FWHM rel 2.6e-5, dRmin 1.5e-7 |
 | 2.5 | Wark 2005 regression | done | theta_c 50.910 (50.91), conv FWHM 1.186 (1.19), LRSPR 0.1456 (0.146), best Au 30 nm |
-| 2.6 | Physics screens | in-progress |  |
-| 3.1 | TF TMM implementation | todo | |
-| 3.2 | TF/NumPy parity | todo | |
-| 3.3 | Gradient check | todo | |
-| 3.4 | Speed | todo | |
-| 4.1 | Window finder | todo | |
+| 2.6 | Physics screens | done | rule change: own-sample theta_c; Spearman 0.93/0.98/0.99 (legacy), 0.90/1.00/0.94 (project); CYTOP best 1.335, MgF2 best 1.38 |
+| 3.1 | TF TMM implementation | done | tf.function TMM, element-wise 2x2, XLA variant |
+| 3.2 | TF/NumPy parity | done | 1000 designs incl. extremes: max abs(R_tf-R_np)=6.6e-13 |
+| 3.3 | Gradient check | done | vs mpmath FD: median rel 9.4e-9, p99 2.0e-5 (abs floor 2.3e-11) |
+| 3.4 | Speed | done | 256x801x2 fwd+bwd: graph 300 ms, XLA 210 ms (exp-trick 228 ms); 150 ms not reached |
+| 4.1 | Window finder | in-progress |  |
 | 4.2 | Differentiable metric variants | todo | |
 | 4.3 | Metric accuracy vs exact | todo | |
 | 4.4 | Gradient sanity | todo | |
@@ -56,11 +56,12 @@
 | 10.6 | Reproducibility | todo | |
 
 ## Current subtask
-2.6
+4.1
 
 ## Next step
-Run physics screens, then Phase 3 TF TMM
+dataset generation (bg), then metric variants
 
 ## Log
 - 2026-12-09: started. Python 3.13.15 only available (see DECISIONS.md).
 - 2026-12-09: Phases 0-2.5 done. Random-design acceptance 3.4 %.
+- 2026-12-09: 2.6: changed theta_c rule (see DECISIONS). 3.x done; TMM step 210 ms.
