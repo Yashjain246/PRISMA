@@ -36,9 +36,9 @@
 | 7.2 | Model | todo | |
 | 7.3 | Stage A warm start | done | Stage A 40 epochs, val MSE 0.00134; val success 89.5% before Stage B |
 | 7.4 | Stage B physics-in-the-loop | done | 12 epochs (40 min): val subset success 94.4% |
-| 7.5 | NN evaluation | in-progress | val: NN-only 94.3% (10,772); test held out until final |
-| 7.6 | Refinement | in-progress | val: NN+refine K=100 99.8%, 0.028 s/target |
-| 8.1 | Acceptance thresholds | todo | |
+| 7.5 | NN evaluation | done | test: NN-only 94.9% (10,776), per-config table + histograms |
+| 7.6 | Refinement | done | test: NN+refine K=100 99.88%; 300 targets 100% at 0.097 s/target |
+| 8.1 | Acceptance thresholds | done | all goals met: NN 94.9>=70, refine 99.9>=90 and >=96.7, 122x faster than DE |
 | 8.2 | Optimization ladder | done | not needed: all 8.1 goals met on val (0/3 attempts) |
 | 8.3 | Ablations | done | keep warm start (+57.5 pts) and (I) (-5.4% FWHM err); drop penalties, theta_c input |
 | 8.4 | Seeds | done | 2 seeds: NN-only 94.46+-0.45%, NN+refine 99.85+-0.05% (val) |
@@ -47,7 +47,7 @@
 | 9.3 | Infeasible targets & rules mode | todo | |
 | 9.4 | Achievable-region plot | todo | |
 | 9.5 | Output | todo | |
-| 9.6 | End-to-end tests | todo | |
+| 9.6 | End-to-end tests | in-progress |  |
 | 10.1 | Best designs per case | todo | |
 | 10.2 | Design-space heatmap | todo | |
 | 10.3 | Publication figures | todo | |
@@ -56,10 +56,10 @@
 | 10.6 | Reproducibility | todo | |
 
 ## Current subtask
-7.5/7.6/8.1 test evaluation (once)
+9.6 end-to-end design tool runs
 
 ## Next step
-Phase 9 e2e design runs
+Phase 10
 
 ## Log
 - 2026-12-09: started. Python 3.13.15 only available (see DECISIONS.md).
@@ -75,3 +75,4 @@ Phase 9 e2e design runs
 - 2026-12-09: nn_base meets goals on val
 - 2026-12-09: ablations done
 - 2026-12-10: final model = nn_final_seed1
+- 2026-12-10: test eval done

@@ -114,6 +114,15 @@ def parse_rules(rules):
     return out
 
 
+def rules_violation(m, rules):
+    """Sum of relative rule violations (0 when all rules hold); invalid dips add 1000."""
+    viol = np.zeros(len(m["valid"]))
+    for k, op, v in rules:
+        x = np.nan_to_num(np.asarray(m[k], float), nan=1e3)
+        viol += np.maximum(0, (v - x) if op == ">=" else (x - v)) / max(abs(v), 1e-3)
+    return viol + 1e3 * (~np.asarray(m["valid"], bool))
+
+
 def rules_ok(m, rules):
     ok = m["valid"].copy()
     for k, op, v in rules:
@@ -155,11 +164,7 @@ def rules_refine(cfg, U0, nh, nd, rules, objective, steps=150, lr=0.05, n_jobs=1
         win = windows_for(d_np, t, n_jobs)
         ex = win.exact
         feas = rules_ok(ex, rules)
-        viol = np.zeros(B)
-        for kk, op, v in rules:
-            x = np.nan_to_num(ex[kk], nan=1e3)
-            viol += np.maximum(0, (v - x) if op == ">=" else (x - v)) / max(abs(v), 1e-3)
-        key = np.where(feas, objective_value(ex, objective), 1e6 + viol + 1e3 * (~ex["valid"]))
+        key = np.where(feas, objective_value(ex, objective), 1e6 + rules_violation(ex, rules))
         key = np.nan_to_num(key, nan=1e9)
         better = key < best_key
         best_u[better] = u.numpy()[better]
@@ -298,7 +303,15 @@ def run(args) -> dict:
         tgt = None
     S_in = args.S if args.S is not None else 55.0
     F_in = args.fwhm if args.fwhm is not None else 0.05
-    U = nn_propose(model, norm, heads, ids, S_in, F_in, rmin, args.nh, args.nd)
+    if rules is None:
+        U = nn_propose(model, norm, heads, ids, S_in, F_in, rmin, args.nh, args.nd)
+    else:
+        # rules mode: query the network at several targets (an S rule sets S slightly above its bound;
+        # FWHM from very narrow to wide) and let the exact rules/objective pick the best start per config
+        s_rules = [v * (1.02 if op == ">=" else 0.98) for k, op, v in rules if k == "S"]
+        S_q = s_rules[0] if s_rules else S_in
+        F_q = [args.fwhm] if args.fwhm is not None else [0.005, 0.01, 0.02, 0.05, 0.1, 0.3]
+        U = np.concatenate([nn_propose(model, norm, heads, ids, S_q, F, rmin, args.nh, args.nd) for F in F_q], 1)
     # exact grading of every proposal (all heads), keep the best head per config
     H = U.shape[1]
     allm, allU = [], []
@@ -308,7 +321,7 @@ def run(args) -> dict:
         allU.append(U[:, h])
     T = {k: np.full(len(ids), v) for k, v in (tgt or dict(S=S_in, fwhm=F_in, R_min=rmin)).items()}
     keyf = (lambda m: norm_error(m, T)) if rules is None else (
-        lambda m: np.where(rules_ok(m, rules), objective_value(m, args.objective), 1e6))
+        lambda m: np.where(rules_ok(m, rules), objective_value(m, args.objective), 1e6 + rules_violation(m, rules)))
     keys = np.stack([np.nan_to_num(keyf(m), nan=1e9) for m in allm], 1)
     hb = np.argmin(keys, 1)
     U0 = np.stack([allU[h][i] for i, h in enumerate(hb)])
