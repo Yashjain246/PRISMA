@@ -66,7 +66,7 @@ def accuracy(nl, d, z, win):
 
 def gradients(nl, d, z, cfg2d, variant, tau=0.02, kappa=0.02, h=0.05):
     """Autodiff d(FWHM, theta_res, S)/d(thickness) vs central FD of exact metrics."""
-    win = find_windows(nl, d, z["n_h"], z["n_d"], n_jobs=8)
+    win = find_windows(nl, d, z["n_h"], z["n_d"], n_jobs=10)
     dv = tf.Variable(d)
     from sprint.metrics_tf import evaluate_tf as ev
 
@@ -115,12 +115,12 @@ def main():
     z = load(a.data, a.n)
     nl, d = design_arrays(z["cfg"], z["d_buffer"], z["d_metal"], z["d_bsa"])
     t0 = time.time()
-    win = find_windows(nl, d, z["n_h"], z["n_d"], n_jobs=8)
+    win = find_windows(nl, d, z["n_h"], z["n_d"], n_jobs=10)
     dt = time.time() - t0
     same = all(np.array_equal(getattr(win, a_), z[b]) for a_, b in
                [("lo_h", "fine_lo"), ("hi_h", "fine_hi"), ("lo_d", "fine_lo_d"), ("hi_d", "fine_hi_d")])
     msg = (f"4.1 window parity on {len(d)} dataset designs: identical={same}, all found={win.found.all()}, "
-           f"all valid={win.exact['valid'].all()}, time {dt:.1f}s ({dt / len(d) * 1e3:.2f} ms/design, 8 jobs)")
+           f"all valid={win.exact['valid'].all()}, time {dt:.1f}s ({dt / len(d) * 1e3:.2f} ms/design, 10 jobs)")
     print(msg, flush=True)
     (TABLES / "window_parity.txt").write_text(msg + "\n")
     if not a.skip_acc:

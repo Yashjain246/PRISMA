@@ -21,13 +21,13 @@
 | 3.4 | Speed | done | 256x801x2 fwd+bwd: graph 300 ms, XLA 210 ms (exp-trick 228 ms); 150 ms not reached |
 | 4.1 | Window finder | done | windows = NumPy zoom itself; identical on 109/109 smoke designs (full check on dataset pending in 4.3 run) |
 | 4.2 | Differentiable metric variants | done | I (IQI crossings, softmin at window edge) and S variants; compiled tf.function core |
-| 4.3 | Metric accuracy vs exact | todo | |
+| 4.3 | Metric accuracy vs exact | in-progress |  |
 | 4.4 | Gradient sanity | todo | |
 | 4.5 | Feasibility penalties | done | shallow/position/second: 0 on valid design, >0 with finite nonzero grad on failing ones (4 tests pass) |
 | 5.1 | Sampler | done | uniform thicknesses in bounds, n_h~U(1.33,1.41), /dn/~U(0.002,0.04) random sign |
-| 5.2 | Dataset generation | in-progress | restarted with per-config checkpoints after WinError 1450 (RAM) crash at 227/372 |
-| 5.3 | Splits | todo | |
-| 5.4 | Exploration figures | todo | |
+| 5.2 | Dataset generation | done | 107,712 valid designs (4.2% acceptance; 187/372 at quota, min 16); 165 mode hops removed |
+| 5.3 | Splits | done | train 86,164 / val 10,772 / test 10,776 |
+| 5.4 | Exploration figures | done | B8 trends confirmed (buffer matching, S~50, 2D widens dip); docs/dataset.md |
 | 6.1 | Nearest-neighbour baseline | todo | |
 | 6.2 | Differential evolution baseline | todo | |
 | 6.3 | Multi-start gradient baseline | todo | |
@@ -56,10 +56,10 @@
 | 10.6 | Reproducibility | todo | |
 
 ## Current subtask
-5.2 (background) + 4.3/4.4 pending dataset
+4.1/4.3/4.4 metric variant evaluation on the real dataset
 
 ## Next step
-4.3/4.4 metric variant eval on dataset, 5.3 splits, 5.4 figures, then baselines and training
+Phase 6 baselines
 
 ## Log
 - 2026-12-09: started. Python 3.13.15 only available (see DECISIONS.md).
@@ -69,3 +69,4 @@
 - 2026-12-09: Waiting on dataset (190/372 at 83 min). User asked about GPU: declined (fp64, Windows TF, CPU-bound NumPy step; rule 8).
 - 2026-12-09: Dataset run 1 crashed (out of memory, 7.2 GB RAM at 92 % load); nothing saved. Added checkpoints, 6 workers.
 - 2026-12-09: User: cap ladder at 3 attempts, use 2 seeds.
+- 2026-12-09: Phase 5 committed; mode-hop rule added
