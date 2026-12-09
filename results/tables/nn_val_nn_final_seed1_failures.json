@@ -1,0 +1,29 @@
+{
+ "fail_nn": {
+  "invalid_dip": 304,
+  "dS_gt_3pct": 44,
+  "dFWHM_gt_10pct": 22,
+  "dRmin_gt_0p05": 201
+ },
+ "invalid_reasons_nn": {
+  "R_min > 0.1": 228,
+  "diseased dip invalid": 42,
+  "second dip > 50% of main depth": 25,
+  "second dip > 50% of main depth; diseased dip invalid": 3,
+  "dip outside (theta_c+0.05, 85) deg": 2,
+  "R_min > 0.1; second dip > 50% of main depth": 2,
+  "R_min > 0.1; diseased dip invalid": 1,
+  "dip outside (theta_c+0.05, 85) deg; R_min > 0.1": 1
+ },
+ "fail_ref": {
+  "invalid_dip": 11,
+  "dS_gt_3pct": 1,
+  "dFWHM_gt_10pct": 0,
+  "dRmin_gt_0p05": 0
+ },
+ "invalid_reasons_ref": {
+  "diseased dip invalid": 9,
+  "second dip > 50% of main depth": 1,
+  "R_min > 0.1": 1
+ }
+}

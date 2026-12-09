@@ -1,7 +1,8 @@
+drop_theta_c: true
 loss:
   kappa: 0.01
   tau: 0.01
-  use_penalties: true
+  use_penalties: false
   variant: I
   w_F: 1.0
   w_R: 1.0
@@ -17,8 +18,8 @@ model:
   residual: false
   width: 256
 n_jobs: 6
-name: nn_base
-seed: 0
+name: nn_final
+seed: 1
 stage_a:
   batch: 512
   epochs: 40
