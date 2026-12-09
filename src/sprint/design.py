@@ -27,7 +27,7 @@ import tensorflow as tf
 import yaml
 
 from .configs import all_configs, filter_configs, mono_table
-from .data import Normalizer, continuous_inputs, bounds
+from .data import CONT, Normalizer, bounds, continuous_inputs
 from .materials import load_samples
 from .metrics_np import measure_batch, reason_text
 from .model import build_model, unit_to_thickness, thickness_to_unit
@@ -48,6 +48,7 @@ def load_model(model_dir: Path = MODEL_DIR):
     model = build_model(m["width"], m["depth"], m.get("layernorm", False), m.get("residual", False),
                         m.get("heads", 1), cfg["seed"])
     model.load_weights(str(model_dir / "model.weights.h5"))
+    model.drop_theta_c = bool(cfg.get("drop_theta_c", False))  # input ablated away in the final model
     norm = Normalizer.load(model_dir / "norm.json")
     return model, norm, m.get("heads", 1)
 
@@ -61,7 +62,10 @@ def nn_propose(model, norm, heads, cfg_ids, S, fwhm, rmin, nh, nd) -> np.ndarray
     th_c = float(critical_angle_deg(nh, 1.51508))
     cont = continuous_inputs(np.full(n, S), np.full(n, fwhm), np.full(n, rmin), np.full(n, nh),
                              np.full(n, nd), np.full(n, th_c))
-    X = np.concatenate([norm(cont), onehot_matrix()[cfg_ids]], 1).astype(np.float32)
+    z = norm(cont)
+    if getattr(model, "drop_theta_c", False):
+        z[:, CONT.index("theta_c")] = 0.0
+    X = np.concatenate([z, onehot_matrix()[cfg_ids]], 1).astype(np.float32)
     U = model(X, training=False).numpy().astype(np.float64)
     return U if U.ndim == 3 else U[:, None, :]
 

@@ -82,6 +82,7 @@ def nn_and_refine(model, cfg, X, t, steps, n_jobs, chunk=600):
     ok = success(m_nn, t)
     todo = np.nonzero(~ok)[0]
     lc = LossConfig(**cfg["loss"])
+    lc.use_penalties = True  # refinement always uses the feasibility penalties (as in the design tool)
     steps_used = np.zeros(len(ok), int)
     t1 = time.time()
     for c in range(0, len(todo), chunk):

@@ -21,7 +21,7 @@ import numpy as np
 import pandas as pd
 
 from sprint.configs import all_configs, onehot_matrix
-from sprint.data import continuous_inputs
+from sprint.data import CONT, continuous_inputs
 from sprint.design import load_model, rules_refine
 from sprint.materials import load_samples
 from sprint.model import unit_to_thickness
@@ -71,7 +71,10 @@ def main():
     th_c = critical_angle_deg(P.n_h.to_numpy(), 1.51508)
     cont = continuous_inputs(np.full(n, 55.0), P.fwhm_start.to_numpy(), np.full(n, 0.05), P.n_h.to_numpy(),
                              P.n_d.to_numpy(), th_c)
-    X = np.concatenate([norm(cont), onehot_matrix()[P.cfg.to_numpy()]], 1).astype(np.float32)
+    zc = norm(cont)
+    if getattr(model, "drop_theta_c", False):
+        zc[:, CONT.index("theta_c")] = 0.0
+    X = np.concatenate([zc, onehot_matrix()[P.cfg.to_numpy()]], 1).astype(np.float32)
     U = model(X, training=False).numpy().astype(np.float64)
     if U.ndim == 3:
         U = U[:, 0]
