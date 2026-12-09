@@ -56,8 +56,16 @@ def main():
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--steps", type=int, default=60)
     ap.add_argument("--chunk", type=int, default=600)
+    ap.add_argument("--plot-only", action="store_true", help="redraw figures from results/tables/fom_map.csv")
     a = ap.parse_args()
     t0 = time.time()
+    if a.plot_only:
+        full = pd.read_csv(TABLES / "fom_map.csv").fillna({"family": ""})
+        full["combo"] = [all_configs()[c].combo for c in full.cfg]
+        fam = full[full.family != ""].copy()
+        fam = fam.assign(family=fam.family.str[0])
+        plots(full, fam, load_samples())
+        return
     model, norm, heads = load_model()
     cfgs = [c for c in all_configs() if not c.is_2d or c.layers == 1]
     presets = load_samples()
@@ -110,8 +118,12 @@ def main():
     fam = fam.assign(family=fam.family.str[0])
     fam[cols].sort_values(["preset", "family", "FoM"], ascending=[True, True, False]).to_csv(
         TABLES / "final_designs.csv", index=False)
+    plots(full, fam, presets)
+    print(f"done in {time.time() - t0:.0f}s", flush=True)
 
-    # 10.2 heatmap
+
+def plots(full, fam, presets):
+    """10.2 heatmap and per-preset R(theta) figures of each family's best design."""
     setup()
     order_p = list(presets)
     H = full.pivot(index="combo", columns="preset", values="FoM")[order_p]
@@ -119,6 +131,7 @@ def main():
     H = H.loc[combos]
     fig, ax = plt.subplots(figsize=(8.5, 17))
     im = ax.imshow(np.log10(H.to_numpy(float)), cmap=SEQ, aspect="auto")
+    ax.grid(False)
     ax.set_xticks(range(len(order_p)), order_p, rotation=60, ha="right")
     ax.set_yticks(range(len(combos)), combos, fontsize=7)
     for (i, j), v in np.ndenumerate(H.to_numpy(float)):
@@ -152,7 +165,6 @@ def main():
         fig.suptitle(f"{p}: n {presets[p].n_healthy} → {presets[p].n_diseased}", fontsize=9)
         fig.tight_layout()
         save(fig, FIGURES / f"final_designs_{p}.png")
-    print(f"done in {time.time() - t0:.0f}s", flush=True)
 
 
 if __name__ == "__main__":

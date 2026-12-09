@@ -32,8 +32,8 @@
 | 6.2 | Differential evolution baseline | done | DE 99.7% success, 11.8 s/target (10 proc), 117 s single-process |
 | 6.3 | Multi-start gradient baseline | done | multistart 98.7% success, 4.0 s/target (TF + 6 proc, chunks of 75 targets) |
 | 6.4 | Baseline table | done | results/tables/baselines.csv |
-| 7.1 | Data pipeline | todo | |
-| 7.2 | Model | todo | |
+| 7.1 | Data pipeline | done | data.py: features (6 standardised targets + 15 one-hot), train-set normaliser saved |
+| 7.2 | Model | done | model.py: MLP 4x256 SiLU, sigmoid-scaled thickness outputs, float64 to TMM |
 | 7.3 | Stage A warm start | done | Stage A 40 epochs, val MSE 0.00134; val success 89.5% before Stage B |
 | 7.4 | Stage B physics-in-the-loop | done | 12 epochs (40 min): val subset success 94.4% |
 | 7.5 | NN evaluation | done | test: NN-only 94.9% (10,776), per-config table + histograms |

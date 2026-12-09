@@ -86,15 +86,17 @@ def metric_scatter(n=500):
     fig, ax = plt.subplots(1, 2, figsize=(9, 3.8))
     for v, col, lab in (("I", SERIES[0], "(I) interpolation"), ("S", SERIES[1], "(S) soft, τ = κ = 0.01")):
         m = evaluate_tf(layer_indices(z["cfg"][idx]), d, z["n_h"][idx], z["n_d"][idx], win, v, 0.01, 0.01)
-        ax[0].scatter(ex["fwhm"], m["fwhm"].numpy(), s=8, color=col, alpha=0.6, lw=0, label=lab)
-        ax[1].scatter(ex["S"], m["S"].numpy(), s=8, color=col, alpha=0.6, lw=0, label=lab)
-    for a_, lab in zip(ax, ("FWHM (deg)", "S (deg/RIU)")):
-        lo, hi = a_.get_xlim()
-        a_.plot([lo, hi], [lo, hi], color=INK2, lw=0.8, ls="--")
-        a_.set(xlabel=f"exact {lab}", ylabel=f"differentiable {lab}")
-    ax[0].set(xscale="log", yscale="log")
-    ax[0].legend(frameon=False)
-    fig.suptitle(f"Differentiable vs exact metrics, {n} validation designs", fontsize=10)
+        eF = np.abs(m["fwhm"].numpy() - ex["fwhm"]) / ex["fwhm"]
+        eS = np.abs(m["S"].numpy() - ex["S"]) / np.abs(ex["S"])
+        ax[0].scatter(ex["fwhm"], np.maximum(eF, 1e-16), s=8, color=col, alpha=0.6, lw=0, label=lab)
+        ax[1].scatter(ex["S"], np.maximum(eS, 1e-16), s=8, color=col, alpha=0.6, lw=0, label=lab)
+    for a_, lab, tol in zip(ax, ("FWHM (deg)", "S (deg/RIU)"), (0.10, 0.03)):
+        a_.axhline(tol, color=INK2, lw=0.8, ls="--")
+        a_.text(a_.get_xlim()[0], tol * 0.55, f"  success tolerance {tol:.0%}", fontsize=7.5, color=INK2)
+        a_.set(yscale="log", xlabel=f"exact {lab}", ylabel=f"relative error of differentiable {lab.split()[0]}")
+    ax[0].set(xscale="log")
+    ax[0].legend(frameon=False, loc="center right")
+    fig.suptitle(f"Differentiable vs exact metrics, {n} validation designs (floor at 1e-16)", fontsize=10)
     fig.tight_layout()
     out(fig, "metric_scatter")
 
