@@ -42,7 +42,7 @@
 | 8.2 | Optimization ladder | todo | |
 | 8.3 | Ablations | todo | |
 | 8.4 | Seeds | todo | |
-| 9.1 | Design tool core | todo | |
+| 9.1 | Design tool core | in-progress | design.py written (target + rules modes, robustness, region plot, outputs); untested until a model exists |
 | 9.2 | Robustness | todo | |
 | 9.3 | Infeasible targets & rules mode | todo | |
 | 9.4 | Achievable-region plot | todo | |
@@ -66,3 +66,4 @@
 - 2026-12-09: Phases 0-2.5 done. Random-design acceptance 3.4 %.
 - 2026-12-09: 2.6: changed theta_c rule (see DECISIONS). 3.x done; TMM step 210 ms.
 - 2026-12-09: Compiled TF metric core: 256-design step fwd+bwd ~1.1 s (was minutes, eager). Refinement fixed-shape batch.
+- 2026-12-09: Waiting on dataset (190/372 at 83 min). User asked about GPU: declined (fp64, Windows TF, CPU-bound NumPy step; rule 8).

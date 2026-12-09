@@ -1,0 +1,443 @@
+"""SPRINT-AI design tool (Phase 9).
+
+Target mode:
+    python -m sprint.design --S 58 --fwhm 0.02 --nh 1.381 --nd 1.395 [--rmin 0.05]
+                            [--metals Ag,Au] [--buffers MgF2] [--top BSA,WS2] [--preset adrenal_pc12]
+Rules mode:
+    python -m sprint.design --preset blood_jurkat --rule "S>=55" --rule "Rmin<=0.1" --objective min_fwhm
+
+Pipeline: filter allowed configs -> NN proposal for every config -> exact grading -> refine the best 20
+-> rank by normalised target error (tie-break FoM) -> top 5 with distinct material combinations ->
+±5 % thickness robustness -> JSON + markdown + R(θ) plots + achievable-region plot in
+results/designs/<timestamp>/. Every reported number is an exact (NumPy TMM) metric.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime
+import json
+import os
+import re
+from pathlib import Path
+
+os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
+
+import numpy as np
+import tensorflow as tf
+import yaml
+
+from .configs import all_configs, filter_configs, mono_table
+from .data import Normalizer, continuous_inputs, bounds
+from .materials import load_samples
+from .metrics_np import measure_batch, reason_text
+from .model import build_model, unit_to_thickness, thickness_to_unit
+from .physics_loss import LossConfig, physics_loss, windows_for
+from .refine import refine
+from .sampler import design_arrays
+from .settings import DATA, RESULTS, ROOT
+from .success import TOL, errors, success, target_loss
+from .tmm_np import reflectance, stack
+
+MODEL_DIR = RESULTS / "model"
+
+
+# --------------------------------------------------------------------------- model
+def load_model(model_dir: Path = MODEL_DIR):
+    cfg = yaml.safe_load((model_dir / "config.yaml").read_text(encoding="utf-8"))
+    m = cfg["model"]
+    model = build_model(m["width"], m["depth"], m.get("layernorm", False), m.get("residual", False),
+                        m.get("heads", 1), cfg["seed"])
+    model.load_weights(str(model_dir / "model.weights.h5"))
+    norm = Normalizer.load(model_dir / "norm.json")
+    return model, norm, m.get("heads", 1)
+
+
+def nn_propose(model, norm, heads, cfg_ids, S, fwhm, rmin, nh, nd) -> np.ndarray:
+    """Unit thicknesses (n_cfg, H, 3) proposed by the NN for one target and every config."""
+    from .configs import onehot_matrix
+    from .tmm_np import critical_angle_deg
+
+    n = len(cfg_ids)
+    th_c = float(critical_angle_deg(nh, 1.51508))
+    cont = continuous_inputs(np.full(n, S), np.full(n, fwhm), np.full(n, rmin), np.full(n, nh),
+                             np.full(n, nd), np.full(n, th_c))
+    X = np.concatenate([norm(cont), onehot_matrix()[cfg_ids]], 1).astype(np.float32)
+    U = model(X, training=False).numpy().astype(np.float64)
+    return U if U.ndim == 3 else U[:, None, :]
+
+
+def exact(cfg, U, nh, nd):
+    b = bounds()
+    d = b[:, 0] + U * (b[:, 1] - b[:, 0])
+    nl, dd = design_arrays(cfg, d[:, 0], d[:, 1], d[:, 2])
+    m = measure_batch(nl, dd, np.full(len(cfg), nh), np.full(len(cfg), nd))
+    return m, dd
+
+
+# --------------------------------------------------------------------------- scoring
+def norm_error(m, t):
+    """Normalised target error: each error divided by its success tolerance, combined in quadrature;
+    invalid designs get +100."""
+    e = errors(m, t)
+    z = np.sqrt((np.nan_to_num(e["S"], nan=10) / TOL["S"]) ** 2 + (np.nan_to_num(e["fwhm"], nan=10) / TOL["fwhm"]) ** 2
+                + (np.nan_to_num(e["R_min"], nan=1) / TOL["R_min"]) ** 2)
+    return np.where(m["valid"], z, 100 + z)
+
+
+def limiting(m_row, t_row) -> str:
+    """Which constraint limits an unsuccessful design (largest error / tolerance)."""
+    if not m_row["valid"]:
+        return "no valid dip: " + reason_text(int(m_row["reason"]))
+    e = {k: abs(m_row[k] - t_row[k]) / (abs(t_row[k]) if k != "R_min" else 1.0) for k in ("S", "fwhm", "R_min")}
+    r = {k: e[k] / TOL[k] for k in e}
+    k = max(r, key=r.get)
+    name = {"S": "sensitivity", "fwhm": "FWHM", "R_min": "R_min"}[k]
+    return f"{name} (error {e[k]:.3g} vs tolerance {TOL[k]})"
+
+
+# --------------------------------------------------------------------------- rules mode
+RULE_RE = re.compile(r"^\s*(S|FWHM|Rmin|FoM|theta)\s*(>=|<=)\s*([0-9.eE+-]+)\s*$")
+KEYMAP = {"S": "S", "FWHM": "fwhm", "Rmin": "R_min", "FoM": "FoM", "theta": "theta_res"}
+
+
+def parse_rules(rules):
+    out = []
+    for r in rules:
+        mm = RULE_RE.match(r)
+        if not mm:
+            raise SystemExit(f"cannot parse rule {r!r}; use e.g. S>=55, FWHM<=0.05, Rmin<=0.1")
+        out.append((KEYMAP[mm.group(1)], mm.group(2), float(mm.group(3))))
+    return out
+
+
+def rules_ok(m, rules):
+    ok = m["valid"].copy()
+    for k, op, v in rules:
+        with np.errstate(invalid="ignore"):
+            ok &= (m[k] >= v) if op == ">=" else (m[k] <= v)
+    return ok
+
+
+def objective_value(m, objective):
+    """Lower is better."""
+    with np.errstate(invalid="ignore", divide="ignore"):
+        if objective == "min_fwhm":
+            return m["fwhm"]
+        if objective == "max_fom":
+            return -m["FoM"]
+        if objective == "max_s":
+            return -m["S"]
+        if objective == "min_rmin":
+            return m["R_min"]
+    raise SystemExit(f"unknown objective {objective}")
+
+
+def rules_refine(cfg, U0, nh, nd, rules, objective, steps=150, lr=0.05, n_jobs=10):
+    """Adam on sigmoid thicknesses with loss = objective + 10·Σ hinge(rules) + feasibility penalties.
+    Keeps the best exact design per row: rule-satisfying designs by objective, else by violation."""
+    from .metrics_tf import evaluate_tf
+    from .penalties import penalties
+
+    B = len(cfg)
+    t = dict(cfg=cfg, n_h=np.full(B, nh), n_d=np.full(B, nd))
+    z = tf.Variable(np.log(np.clip(U0, 1e-4, 1 - 1e-4) / (1 - np.clip(U0, 1e-4, 1 - 1e-4))))
+    opt = tf.keras.optimizers.Adam(lr)
+    best_u, best_key, best_m = U0.copy(), np.full(B, np.inf), None
+    nl = design_arrays(cfg, 1000.0, 20.0, 5.0)[0]
+    for k in range(steps + 1):
+        u = tf.sigmoid(z)
+        d_np = unit_to_thickness(u, cfg).numpy()
+        win = windows_for(d_np, t, n_jobs)
+        ex = win.exact
+        feas = rules_ok(ex, rules)
+        viol = np.zeros(B)
+        for kk, op, v in rules:
+            x = np.nan_to_num(ex[kk], nan=1e3)
+            viol += np.maximum(0, (v - x) if op == ">=" else (x - v)) / max(abs(v), 1e-3)
+        key = np.where(feas, objective_value(ex, objective), 1e6 + viol + 1e3 * (~ex["valid"]))
+        key = np.nan_to_num(key, nan=1e9)
+        better = key < best_key
+        best_u[better] = u.numpy()[better]
+        best_key[better] = key[better]
+        if best_m is None:
+            best_m = {kk: np.array(v, dtype=float if np.asarray(v).dtype.kind == "f" else np.asarray(v).dtype)
+                      for kk, v in ex.items()}
+        for kk, v in ex.items():
+            best_m[kk][better] = np.asarray(v)[better]
+        if k == steps:
+            break
+        with tf.GradientTape() as tape:
+            u = tf.sigmoid(z)
+            d = unit_to_thickness(u, cfg)
+            m = evaluate_tf(nl, d, t["n_h"], t["n_d"], win, "I")
+            vals = dict(S=m["S"], fwhm=m["fwhm"], R_min=m["R_min"], theta_res=m["theta_res"],
+                        FoM=m["S"] / m["fwhm"])
+            hinge = tf.zeros_like(m["S"])
+            for kk, op, v in rules:
+                x = vals[kk]
+                hinge += tf.nn.relu((v - x) if op == ">=" else (x - v)) / max(abs(v), 1e-3)
+            obj = {"min_fwhm": tf.math.log(m["fwhm"]), "max_fom": -tf.math.log(tf.abs(vals["FoM"]) + 1e-6),
+                   "max_s": -m["S"] / 50.0, "min_rmin": m["R_min"]}[objective]
+            pen = tf.add_n(list(penalties(m).values()))
+            L = tf.where(m["found"] & m["ok"], obj + 10.0 * hinge, tf.zeros_like(obj)) + pen
+            loss = tf.reduce_sum(L)
+        g = tape.gradient(loss, z)
+        opt.apply_gradients([(tf.where(tf.math.is_finite(g), g, tf.zeros_like(g)), z)])
+    return best_u, best_m, best_key
+
+
+# --------------------------------------------------------------------------- robustness & plots
+def robustness(cfg_id, d, nh, nd, t=None, rules=None, n=200, frac=0.05, seed=0):
+    """±5 % uniform thickness perturbation (continuous layers; 2D layer thickness is discrete)."""
+    rng = np.random.default_rng(seed)
+    is2d = mono_table()[cfg_id] > 0
+    f = 1 + rng.uniform(-frac, frac, (n, 3))
+    if is2d:
+        f[:, 2] = 1.0
+    dd = d[None, :] * f
+    nl, _ = design_arrays(np.full(n, cfg_id), 1, 1, 1)
+    m = measure_batch(nl, dd, np.full(n, nh), np.full(n, nd))
+    if rules is not None:
+        ok = rules_ok(m, rules)
+    else:
+        tt = {k: np.full(n, v) for k, v in t.items()}
+        ok = success(m, tt)
+    v = m["valid"]
+    sd = lambda x: float(np.nanstd(x[v])) if v.any() else float("nan")
+    return dict(yield_=float(ok.mean()), valid_fraction=float(v.mean()), fwhm_std_deg=sd(m["fwhm"]),
+                theta_res_std_deg=sd(m["theta_res"]), S_std=sd(m["S"]))
+
+
+def plot_curves(out, rank, cfg, d, nh, nd, m):
+    from .plotting import plt, save, setup, SERIES
+
+    setup()
+    c = all_configs()[cfg]
+    nl, _ = design_arrays(np.array([cfg]), 1, 1, 1)
+    lo = min(m["theta_res"], m["theta_res_d"]) - max(4 * m["fwhm"], 0.3)
+    hi = max(m["theta_res"], m["theta_res_d"]) + max(4 * m["fwhm"], 0.3)
+    th = np.linspace(lo, hi, 4000)
+    fig, ax = plt.subplots(figsize=(5.5, 3.4))
+    for n_, lab, col in ((nh, "healthy", SERIES[0]), (nd, "diseased", SERIES[1])):
+        ax.plot(th, reflectance(stack(1.51508, nl[0], n_), d, th), color=col, lw=1.6, label=f"{lab} n = {n_:.4f}")
+    ax.set(xlabel="Angle of incidence (deg)", ylabel="Reflectance R_p",
+           title=f"#{rank} {c.name}: S {m['S']:.1f} deg/RIU, FWHM {m['fwhm']:.4f} deg")
+    ax.legend()
+    save(fig, out / f"design_{rank}_R_theta.png")
+
+
+def plot_region(out, nh, nd, evaluated, chosen, target):
+    """Achievable FWHM vs S at this (n_h, n_d): dataset rows with n_h within ±0.01 plus the exact
+    NN/refined designs evaluated for this query; lower envelope per metal; target marked."""
+    from .plotting import METAL_COLOR, INK, plt, save, setup
+
+    setup()
+    fig, ax = plt.subplots(figsize=(6, 4))
+    pts = []
+    p = DATA / "dataset.npz"
+    if p.exists():
+        z = np.load(p)
+        sel = np.abs(z["n_h"] - nh) <= 0.01
+        cfgs = all_configs()
+        for c, S, F in zip(z["cfg"][sel], z["S"][sel], z["fwhm"][sel]):
+            pts.append((cfgs[c].metal, S, F))
+    for metal, S, F in evaluated:
+        pts.append((metal, S, F))
+    for metal, col in METAL_COLOR.items():
+        P = np.array([(S, F) for mm, S, F in pts if mm == metal and np.isfinite(S) and np.isfinite(F)])
+        if not len(P):
+            continue
+        ax.scatter(P[:, 0], P[:, 1], s=4, color=col, alpha=0.25, lw=0)
+        bins = np.linspace(P[:, 0].min(), P[:, 0].max(), 25)
+        env = [(0.5 * (a + b), P[(P[:, 0] >= a) & (P[:, 0] < b), 1].min()) for a, b in zip(bins[:-1], bins[1:])
+               if ((P[:, 0] >= a) & (P[:, 0] < b)).any()]
+        if env:
+            e = np.array(env)
+            ax.plot(e[:, 0], e[:, 1], color=col, lw=2, label=f"{metal}: best FWHM")
+    for S, F in chosen:
+        ax.scatter([S], [F], s=40, facecolor="none", edgecolor=INK, lw=1.2)
+    if target is not None:
+        ax.scatter([target[0]], [target[1]], marker="*", s=160, color="#ec4647", edgecolor="white", lw=1.0,
+                   label="target", zorder=5)
+    ax.set_yscale("log")
+    ax.set(xlabel="Sensitivity S (deg/RIU)", ylabel="FWHM (deg)",
+           title=f"Achievable region, n_h = {nh:.4f}, n_d = {nd:.4f} (circles: returned designs)")
+    ax.legend()
+    save(fig, out / "achievable_region.png")
+
+
+# --------------------------------------------------------------------------- main
+def run(args) -> dict:
+    model, norm, heads = load_model(Path(args.model))
+    if args.preset:
+        s = load_samples()[args.preset]
+        args.nh = args.nh or s.n_healthy
+        args.nd = args.nd or s.n_diseased
+    if args.nh is None or args.nd is None:
+        raise SystemExit("give --nh and --nd, or --preset")
+    rmin = min(args.rmin, 0.1)
+    split = lambda x: None if x is None else [v.strip() for v in x.split(",")]
+    cfgs = filter_configs(split(args.buffers), split(args.metals), split(args.top),
+                          None if args.layers is None else [int(v) for v in split(args.layers)])
+    if not cfgs:
+        raise SystemExit("no configuration satisfies the material restrictions")
+    ids = np.array([c.idx for c in cfgs])
+    rules = parse_rules(args.rule) if args.rule else None
+    combos = np.array([all_configs()[i].combo for i in ids])
+
+    if rules is None:
+        if args.S is None or args.fwhm is None:
+            raise SystemExit("target mode needs --S and --fwhm (or use --rule ... --objective ...)")
+        tgt = dict(S=args.S, fwhm=args.fwhm, R_min=rmin)
+    else:
+        tgt = None
+    S_in = args.S if args.S is not None else 55.0
+    F_in = args.fwhm if args.fwhm is not None else 0.05
+    U = nn_propose(model, norm, heads, ids, S_in, F_in, rmin, args.nh, args.nd)
+    # exact grading of every proposal (all heads), keep the best head per config
+    H = U.shape[1]
+    allm, allU = [], []
+    for h in range(H):
+        m, _ = exact(ids, U[:, h], args.nh, args.nd)
+        allm.append(m)
+        allU.append(U[:, h])
+    T = {k: np.full(len(ids), v) for k, v in (tgt or dict(S=S_in, fwhm=F_in, R_min=rmin)).items()}
+    keyf = (lambda m: norm_error(m, T)) if rules is None else (
+        lambda m: np.where(rules_ok(m, rules), objective_value(m, args.objective), 1e6))
+    keys = np.stack([np.nan_to_num(keyf(m), nan=1e9) for m in allm], 1)
+    hb = np.argmin(keys, 1)
+    U0 = np.stack([allU[h][i] for i, h in enumerate(hb)])
+    evaluated = [(all_configs()[c].metal, allm[h]["S"][i], allm[h]["fwhm"][i]) for i, (c, h) in enumerate(zip(ids, hb))]
+
+    # refine the best 20 (diverse first: best config per combination, then others)
+    order = np.argsort(keys[np.arange(len(ids)), hb])
+    picked, seen = [], set()
+    for i in order:
+        if combos[i] not in seen:
+            picked.append(i)
+            seen.add(combos[i])
+        if len(picked) >= args.refine_top:
+            break
+    for i in order:
+        if len(picked) >= args.refine_top:
+            break
+        if i not in picked:
+            picked.append(i)
+    picked = np.array(picked)
+    tsub = dict(cfg=ids[picked], n_h=np.full(len(picked), args.nh), n_d=np.full(len(picked), args.nd))
+    if rules is None:
+        tsub.update({k: np.full(len(picked), v) for k, v in tgt.items()})
+        r = refine(U0[picked], tsub, steps=args.steps, n_jobs=args.jobs)
+        Uf, mf = r["u"], r["metrics"]
+        # refine keeps best-by-exact-loss; also keep the unrefined proposal if it scores better
+        m0, _ = exact(ids[picked], U0[picked], args.nh, args.nd)
+        T2 = {k: np.full(len(picked), v) for k, v in tgt.items()}
+        use0 = norm_error(m0, T2) < norm_error(mf, T2)
+        Uf[use0] = U0[picked][use0]
+        for k in mf:
+            mf[k] = np.where(use0, m0[k], mf[k])
+        key = norm_error(mf, T2)
+        tie = -np.nan_to_num(mf["FoM"], nan=0)
+    else:
+        Uf, mf, key = rules_refine(ids[picked], U0[picked], args.nh, args.nd, rules, args.objective,
+                                   steps=args.steps, n_jobs=args.jobs)
+        tie = np.zeros(len(picked))
+    rank = np.lexsort((tie, np.round(key, 6)))
+    results, used = [], set()
+    out = Path(args.out) if args.out else RESULTS / "designs" / datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    out.mkdir(parents=True, exist_ok=True)
+    b = bounds()
+    for j in rank:
+        cid = int(ids[picked][j])
+        c = all_configs()[cid]
+        if c.combo in used:
+            continue
+        used.add(c.combo)
+        row = {k: (v[j].item() if hasattr(v[j], "item") else v[j]) for k, v in mf.items()}
+        d = b[:, 0] + Uf[j] * (b[:, 1] - b[:, 0])
+        dd = design_arrays(np.array([cid]), d[0], d[1], d[2])[1][0]
+        if rules is None:
+            tt = {k: v for k, v in tgt.items()}
+            ok = bool(success({k: np.array([v]) for k, v in row.items()}, {k: np.array([v]) for k, v in tt.items()})[0])
+            rob = robustness(cid, dd, args.nh, args.nd, t=tt)
+            note = "meets all targets within tolerance" if ok else "closest achievable; limited by " + limiting(row, tt)
+        else:
+            ok = bool(rules_ok({k: np.array([v]) for k, v in row.items()}, rules)[0])
+            rob = robustness(cid, dd, args.nh, args.nd, rules=rules)
+            note = "satisfies all rules" if ok else "violates rules (closest found)"
+        res = dict(rank=len(results) + 1, config=c.name, buffer=c.buffer, metal=c.metal, top=c.top,
+                   top_layers_2d=c.layers if c.is_2d else None,
+                   thickness_nm=dict(buffer=round(dd[0], 2), metal=round(dd[1], 2), top=round(dd[2], 3)),
+                   achieved=dict(S_deg_per_RIU=row["S"], FWHM_deg=row["fwhm"], R_min=row["R_min"], FoM=row["FoM"],
+                                 DA=row["DA"], theta_res_deg=row["theta_res"], theta_res_diseased_deg=row["theta_res_d"],
+                                 valid=bool(row["valid"])),
+                   success=ok, feasibility_note=note, robustness_pm5pct=rob)
+        if rules is None:
+            res["asked"] = dict(S_deg_per_RIU=tgt["S"], FWHM_deg=tgt["fwhm"], R_min=tgt["R_min"])
+        results.append(res)
+        if row["valid"]:
+            plot_curves(out, res["rank"], cid, dd, args.nh, args.nd, row)
+        if len(results) >= 5:
+            break
+    plot_region(out, args.nh, args.nd, evaluated,
+                [(r["achieved"]["S_deg_per_RIU"], r["achieved"]["FWHM_deg"]) for r in results],
+                None if rules else (tgt["S"], tgt["fwhm"]))
+    report = dict(query=dict(S=args.S, fwhm=args.fwhm, rmin=rmin, n_h=args.nh, n_d=args.nd, preset=args.preset,
+                             metals=args.metals, buffers=args.buffers, top=args.top, rules=args.rule,
+                             objective=args.objective if rules else None),
+                  n_configs_considered=int(len(ids)), any_success=any(r["success"] for r in results),
+                  designs=results)
+    (out / "designs.json").write_text(json.dumps(report, indent=1, default=float), encoding="utf-8")
+    (out / "summary.md").write_text(markdown(report), encoding="utf-8")
+    print(markdown(report))
+    print(f"\nOutputs in {out}")
+    return report
+
+
+def markdown(rep) -> str:
+    q = rep["query"]
+    lines = [f"# SPRINT-AI designs", "",
+             f"Query: n_h = {q['n_h']}, n_d = {q['n_d']}" + (f" (preset {q['preset']})" if q["preset"] else ""),
+             (f"Targets: S = {q['S']} deg/RIU, FWHM = {q['fwhm']} deg, R_min = {q['rmin']}" if not q["rules"]
+              else f"Rules: {', '.join(q['rules'])}; objective {q['objective']}"),
+             f"Configurations considered: {rep['n_configs_considered']}. "
+             + ("At least one design meets the request." if rep["any_success"]
+                else "**No design meets the request; the closest designs are listed.**"), "",
+             "| # | stack | buffer nm | metal nm | top nm | S (deg/RIU) | FWHM (deg) | R_min | FoM (1/RIU) | ok | ±5 % yield | note |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for r in rep["designs"]:
+        a, t = r["achieved"], r["thickness_nm"]
+        lines.append(f"| {r['rank']} | {r['config']} | {t['buffer']:.1f} | {t['metal']:.2f} | {t['top']:.3f} | "
+                     f"{a['S_deg_per_RIU']:.2f} | {a['FWHM_deg']:.4f} | {a['R_min']:.3f} | {a['FoM']:.0f} | "
+                     f"{'yes' if r['success'] else 'no'} | {r['robustness_pm5pct']['yield_']:.2f} | {r['feasibility_note']} |")
+    return "\n".join(lines) + "\n"
+
+
+def parser():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--S", type=float)
+    ap.add_argument("--fwhm", type=float)
+    ap.add_argument("--rmin", type=float, default=0.05)
+    ap.add_argument("--nh", type=float)
+    ap.add_argument("--nd", type=float)
+    ap.add_argument("--preset")
+    ap.add_argument("--metals")
+    ap.add_argument("--buffers")
+    ap.add_argument("--top")
+    ap.add_argument("--layers", help="allowed 2D layer counts, e.g. 1,2")
+    ap.add_argument("--rule", action="append")
+    ap.add_argument("--objective", default="min_fwhm", choices=["min_fwhm", "max_fom", "max_s", "min_rmin"])
+    ap.add_argument("--refine-top", dest="refine_top", type=int, default=20)
+    ap.add_argument("--steps", type=int, default=100)
+    ap.add_argument("--jobs", type=int, default=10)
+    ap.add_argument("--model", default=str(MODEL_DIR))
+    ap.add_argument("--out")
+    return ap
+
+
+def main(argv=None):
+    return run(parser().parse_args(argv))
+
+
+if __name__ == "__main__":
+    main()
