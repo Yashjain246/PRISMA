@@ -1,0 +1,308 @@
+"""Exact (non-differentiable) dip metrics with a 3-stage zoom grid (CLAUDE.md B7).
+
+Pipeline per design and per sample index:
+
+1. **Coarse** grid θ_c,max … 89.9° at 0.01°. Local minima are found; the 3 deepest are candidates
+   (a narrow LRSPR dip can be undersampled at 0.01°, so we do not trust the coarse depth ranking alone).
+2. **Medium** grid per candidate: ±max(3·W_coarse, 0.1°), 801 points → FWHM estimate.
+3. **Fine** grid: θ_res ± max(3·FWHM, 0.03°), 801 points → final θ_res, R_min, FWHM.
+
+The main dip is the candidate with the lowest fine R_min. Windows never extend below θ_c,max (below
+the critical angle light is transmitted into the sample and R drops for a different reason).
+
+Validity (healthy sample): θ_c + 0.05° < θ_res < 85°, R_min ≤ 0.1, FWHM defined (both half-level
+crossings exist), and no other local minimum with depth (1 − R) > 0.5 × main depth.
+The diseased curve must also have a dominant dip in range with a defined FWHM (so S is well defined),
+but its R_min is not constrained.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from .settings import physics
+from .tmm_np import critical_angle_deg, reflectance
+
+# validity reason bit flags
+OK = 0
+NO_DIP = 1
+OUT_OF_RANGE = 2
+SHALLOW = 4
+SECOND_DIP = 8
+NO_FWHM = 16
+DISEASED_BAD = 32
+
+REASONS = {
+    NO_DIP: "no dip",
+    OUT_OF_RANGE: "dip outside (theta_c+0.05, 85) deg",
+    SHALLOW: "R_min > 0.1",
+    SECOND_DIP: "second dip > 50% of main depth",
+    NO_FWHM: "FWHM undefined",
+    DISEASED_BAD: "diseased dip invalid",
+}
+
+
+def reason_text(code: int) -> str:
+    """Human-readable list of failed validity checks."""
+    if code == OK:
+        return "valid"
+    return "; ".join(v for k, v in REASONS.items() if code & k)
+
+
+def _p():
+    return physics()
+
+
+# --------------------------------------------------------------------------- grid primitives
+def dip_on_grid(theta: np.ndarray, R: np.ndarray) -> dict[str, np.ndarray]:
+    """Dip metrics of the grid minimum for each row of (N, P) arrays.
+
+    θ_res and R_min from the parabolic vertex through the 3 points around the grid minimum;
+    FWHM from linearly interpolated crossings of the half-depth level h = (R_min + 1)/2.
+    """
+    N, P = R.shape
+    r = np.arange(N)
+    i = np.argmin(R, axis=1)
+    edge = (i == 0) | (i == P - 1)
+    ic = np.clip(i, 1, P - 2)
+    y0, y1, y2 = R[r, ic - 1], R[r, ic], R[r, ic + 1]
+    den = y0 - 2 * y1 + y2
+    step = theta[r, ic + 1] - theta[r, ic]
+    pos = den > 0
+    sden = np.where(pos, den, 1.0)
+    off = np.where(pos, 0.5 * (y0 - y2) / sden, 0.0)
+    th_res = theta[r, ic] + off * step
+    Rv = np.where(pos, y1 - (y2 - y0) ** 2 / (8 * sden), y1)
+    Rv = np.clip(Rv, 0.0, y1)
+    h = 0.5 * (Rv + 1.0)
+
+    idx = np.arange(P)[None, :]
+    above = R > h[:, None]
+    lmask = above & (idx < ic[:, None])
+    rmask = above & (idx > ic[:, None])
+    has_l = lmask.any(1)
+    has_r = rmask.any(1)
+    jl = P - 1 - np.argmax(lmask[:, ::-1], axis=1)
+    jl = np.clip(jl, 0, P - 2)
+    jr = np.clip(np.argmax(rmask, axis=1), 1, P - 1)
+
+    def interp(ja, jb):
+        ta, tb, Ra, Rb = theta[r, ja], theta[r, jb], R[r, ja], R[r, jb]
+        dR = np.where(Rb != Ra, Rb - Ra, 1.0)
+        return ta + (h - Ra) * (tb - ta) / dR
+
+    tl = interp(jl, jl + 1)
+    tr = interp(jr - 1, jr)
+    ok = has_l & has_r & ~edge
+    fwhm = np.where(ok, tr - tl, np.nan)
+    return dict(theta_res=th_res, R_min=Rv, fwhm=fwhm, edge=edge, i_min=i, t_left=tl, t_right=tr)
+
+
+def _window_grid(lo, hi, n_points):
+    """(N, n_points) uniform grids between lo and hi."""
+    u = np.linspace(0.0, 1.0, n_points)[None, :]
+    return lo[:, None] + (hi - lo)[:, None] * u
+
+
+# --------------------------------------------------------------------------- 3-stage zoom
+@dataclass
+class DipResult:
+    """Arrays (B,) describing the main dip of each curve, plus window info for the TF pipeline."""
+
+    theta_res: np.ndarray
+    R_min: np.ndarray
+    fwhm: np.ndarray
+    depth2: np.ndarray       # deepest other local minimum depth (0 if none)
+    theta2: np.ndarray       # its angle (nan if none)
+    fine_lo: np.ndarray      # fine window used for the final metrics
+    fine_hi: np.ndarray
+    found: np.ndarray        # a candidate dip exists and was refined
+
+
+def find_dips(n_stack: np.ndarray, d: np.ndarray, theta_lo: np.ndarray,
+              wavelength_nm: float = 633.0, chunk: int = 96) -> DipResult:
+    """Main dip of each curve. n_stack (B, M) complex, d (B, M-2), theta_lo (B,) start of the scan."""
+    B = n_stack.shape[0]
+    outs = [
+        _find_dips_chunk(n_stack[s:s + chunk], d[s:s + chunk], theta_lo[s:s + chunk], wavelength_nm)
+        for s in range(0, B, chunk)
+    ]
+    if not outs:
+        e = np.zeros(0)
+        return DipResult(e, e, e, e, e, e, e, e.astype(bool))
+    return DipResult(*[np.concatenate([getattr(o, f) for o in outs])
+                       for f in DipResult.__dataclass_fields__])
+
+
+def _find_dips_chunk(n_stack, d, theta_lo, wl) -> DipResult:
+    g = _p()["grid"]
+    step, tmax = g["coarse_step_deg"], g["coarse_max_deg"]
+    B = n_stack.shape[0]
+    K = int(np.ceil((tmax - theta_lo.min()) / step)) + 1
+    th = theta_lo[:, None] + step * np.arange(K)[None, :]
+    mask = th <= tmax + 1e-9
+    th = np.minimum(th, tmax)
+    R = reflectance(n_stack, d, th, wl)
+
+    # interior local minima where both neighbours are inside the scan
+    lm = np.zeros_like(mask)
+    lm[:, 1:-1] = (mask[:, :-2] & mask[:, 1:-1] & mask[:, 2:]
+                   & (R[:, 1:-1] < R[:, :-2]) & (R[:, 1:-1] <= R[:, 2:]))
+    R_lm = np.where(lm, R, np.inf)
+    order = np.argsort(R_lm, axis=1)[:, :4]
+    R_sorted = np.take_along_axis(R_lm, order, 1)
+    n_cand = min(3, K)
+
+    # coarse width estimate for each (design, candidate)
+    pairs_b, pairs_c = np.nonzero(np.isfinite(R_sorted[:, :n_cand]))
+    ci = order[pairs_b, pairs_c]
+    Rr = R[pairs_b]
+    thr = th[pairs_b]
+    hc = 0.5 * (Rr[np.arange(len(ci)), ci] + 1)
+    idx = np.arange(K)[None, :]
+    above = (Rr > hc[:, None]) & mask[pairs_b]
+    lmask = above & (idx < ci[:, None])
+    rmask = above & (idx > ci[:, None])
+    ok_w = lmask.any(1) & rmask.any(1)
+    jl = K - 1 - np.argmax(lmask[:, ::-1], axis=1)
+    jr = np.argmax(rmask, axis=1)
+    rr = np.arange(len(ci))
+    Wc = np.where(ok_w, thr[rr, jr] - thr[rr, jl], np.nan)
+    Wc = np.maximum(Wc, step)
+    center = thr[rr, ci]
+
+    lo_lim = theta_lo[pairs_b]
+    hi_lim = np.full_like(lo_lim, 89.99)
+
+    # medium stage (one retry with a 4x window if crossings are missing)
+    w_m = np.where(np.isfinite(Wc), np.maximum(3 * Wc, g["medium_min_half_width_deg"]), 1.0)
+    nb, db = n_stack[pairs_b], d[pairs_b]
+    med = None
+    for attempt in range(2):
+        lo = np.maximum(center - w_m, lo_lim)
+        hi = np.minimum(center + w_m, hi_lim)
+        tg = _window_grid(lo, hi, g["medium_points"])
+        m = dip_on_grid(tg, reflectance(nb, db, tg, wl))
+        if med is None:
+            med = m
+        else:
+            redo = ~np.isfinite(med["fwhm"])
+            for k in med:
+                med[k] = np.where(redo, m[k], med[k])
+        if attempt == 0:
+            bad = ~np.isfinite(med["fwhm"])
+            if not bad.any():
+                break
+            w_m = np.where(bad, 4 * w_m, w_m)
+
+    # fine stage
+    Fm = med["fwhm"]
+    wf = np.where(np.isfinite(Fm), np.maximum(g["fine_fwhm_mult"] * Fm, g["fine_min_half_width_deg"]),
+                  w_m)
+    cf = med["theta_res"]
+    flo = np.maximum(cf - wf, lo_lim)
+    fhi = np.minimum(cf + wf, hi_lim)
+    tg = _window_grid(flo, fhi, g["fine_points"])
+    fin = dip_on_grid(tg, reflectance(nb, db, tg, wl))
+
+    # choose main candidate = lowest fine R_min per design
+    Rfine = np.full((B, n_cand), np.inf)
+    Rfine[pairs_b, pairs_c] = fin["R_min"]
+    pair_id = np.full((B, n_cand), -1)
+    pair_id[pairs_b, pairs_c] = np.arange(len(pairs_b))
+    best_c = np.argmin(Rfine, axis=1)
+    found = np.isfinite(Rfine[np.arange(B), best_c])
+    pid = pair_id[np.arange(B), best_c]
+
+    def pick(arr, fill=np.nan):
+        out = np.full(B, fill, dtype=float)
+        out[found] = arr[pid[found]]
+        return out
+
+    theta_res = pick(fin["theta_res"])
+    R_min = pick(fin["R_min"])
+    fwhm = pick(fin["fwhm"])
+    fine_lo, fine_hi = pick(flo), pick(fhi)
+
+    # deepest other minimum: other refined candidates (fine R_min) or the 4th coarse minimum
+    other_R = Rfine.copy()
+    other_R[np.arange(B), best_c] = np.inf
+    other_th = np.full((B, n_cand), np.nan)
+    other_th[pairs_b, pairs_c] = fin["theta_res"]
+    if R_sorted.shape[1] > n_cand:
+        R4 = R_sorted[:, n_cand]
+        th4 = np.where(np.isfinite(R4), th[np.arange(B), order[:, n_cand]], np.nan)
+        other_R = np.concatenate([other_R, R4[:, None]], 1)
+        other_th = np.concatenate([other_th, th4[:, None]], 1)
+    j2 = np.argmin(other_R, axis=1)
+    R2 = other_R[np.arange(B), j2]
+    depth2 = np.where(np.isfinite(R2), 1 - R2, 0.0)
+    theta2 = np.where(np.isfinite(R2), other_th[np.arange(B), j2], np.nan)
+    return DipResult(theta_res, R_min, fwhm, depth2, theta2, fine_lo, fine_hi, found)
+
+
+# --------------------------------------------------------------------------- full measurement
+def measure_batch(layers_n: np.ndarray, d: np.ndarray, n_h, n_d, n_prism: float = 1.51508,
+                  wavelength_nm: float = 633.0) -> dict[str, np.ndarray]:
+    """Exact metrics for B designs.
+
+    layers_n : (B, N) complex internal-layer indices, d : (B, N) thicknesses (nm),
+    n_h, n_d : (B,) or scalars, healthy and diseased sample indices.
+    Returns a dict of (B,) arrays: theta_c, theta_res, R_min, fwhm, theta_res_d, R_min_d, fwhm_d,
+    S (deg/RIU), FoM (1/RIU), DA (1/deg), depth2, theta2, valid (bool), reason (int bit flags),
+    and the fine windows (fine_lo/hi, fine_lo_d/hi_d) used for the final metrics.
+    """
+    v = _p()["validity"]
+    layers_n = np.atleast_2d(np.asarray(layers_n, np.complex128))
+    d = np.atleast_2d(np.asarray(d, np.float64))
+    B = layers_n.shape[0]
+    n_h = np.broadcast_to(np.asarray(n_h, float), (B,)).copy()
+    n_d = np.broadcast_to(np.asarray(n_d, float), (B,)).copy()
+    th_c = critical_angle_deg(np.maximum(n_h, n_d), n_prism)
+    pr = np.full((B, 1), n_prism, np.complex128)
+    st_h = np.concatenate([pr, layers_n, n_h[:, None].astype(np.complex128)], 1)
+    st_d = np.concatenate([pr, layers_n, n_d[:, None].astype(np.complex128)], 1)
+    H = find_dips(st_h, d, th_c, wavelength_nm)
+    D = find_dips(st_d, d, th_c, wavelength_nm)
+
+    def dip_ok(X):
+        in_range = (X.theta_res > th_c + v["theta_c_margin_deg"]) & (X.theta_res < v["theta_max_deg"])
+        dom = X.depth2 <= v["second_dip_ratio"] * (1 - X.R_min)
+        return in_range, dom, np.isfinite(X.fwhm)
+
+    rng_h, dom_h, fw_h = dip_ok(H)
+    rng_d, dom_d, fw_d = dip_ok(D)
+    reason = np.zeros(B, int)
+    reason |= np.where(~H.found, NO_DIP, 0)
+    reason |= np.where(H.found & ~rng_h, OUT_OF_RANGE, 0)
+    reason |= np.where(H.found & ~(H.R_min <= v["rmin_max"]), SHALLOW, 0)
+    reason |= np.where(H.found & ~dom_h, SECOND_DIP, 0)
+    reason |= np.where(H.found & ~fw_h, NO_FWHM, 0)
+    reason |= np.where(~(D.found & rng_d & dom_d & fw_d), DISEASED_BAD, 0)
+    valid = reason == OK
+
+    dn = n_d - n_h
+    S = (D.theta_res - H.theta_res) / dn
+    with np.errstate(divide="ignore", invalid="ignore"):
+        FoM = S / H.fwhm
+        DA = 1.0 / H.fwhm
+    return dict(
+        theta_c=th_c, theta_res=H.theta_res, R_min=H.R_min, fwhm=H.fwhm,
+        theta_res_d=D.theta_res, R_min_d=D.R_min, fwhm_d=D.fwhm,
+        S=S, FoM=FoM, DA=DA, depth2=H.depth2, theta2=H.theta2, depth2_d=D.depth2,
+        valid=valid, reason=reason,
+        fine_lo=H.fine_lo, fine_hi=H.fine_hi, fine_lo_d=D.fine_lo, fine_hi_d=D.fine_hi,
+    )
+
+
+def measure(cfg, d_buffer: float, d_metal: float, d_bsa: float, n_h: float, n_d: float) -> dict:
+    """Exact metrics for one design given its :class:`sprint.configs.Config` and thicknesses."""
+    from .configs import layer_indices, thicknesses
+    from .materials import index
+
+    out = measure_batch(layer_indices(cfg)[None], thicknesses(cfg, d_buffer, d_metal, d_bsa)[None],
+                        n_h, n_d, index("BK7").real)
+    res = {k: (v[0].item() if hasattr(v[0], "item") else v[0]) for k, v in out.items()}
+    res["reason_text"] = reason_text(res["reason"])
+    return res
