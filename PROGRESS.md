@@ -41,7 +41,7 @@
 | 8.1 | Acceptance thresholds | todo | |
 | 8.2 | Optimization ladder | done | not needed: all 8.1 goals met on val (0/3 attempts) |
 | 8.3 | Ablations | done | keep warm start (+57.5 pts) and (I) (-5.4% FWHM err); drop penalties, theta_c input |
-| 8.4 | Seeds | todo | 2 seeds (user instruction) |
+| 8.4 | Seeds | done | 2 seeds: NN-only 94.46+-0.45%, NN+refine 99.85+-0.05% (val) |
 | 9.1 | Design tool core | in-progress | design.py written (target + rules modes, robustness, region plot, outputs); untested until a model exists |
 | 9.2 | Robustness | todo | |
 | 9.3 | Infeasible targets & rules mode | todo | |
@@ -56,10 +56,10 @@
 | 10.6 | Reproducibility | todo | |
 
 ## Current subtask
-8.4 final setup, seeds 0 and 1 (background)
+7.5/7.6/8.1 test evaluation (once)
 
 ## Next step
-val compare vs nn_base, test eval, Phase 9
+Phase 9 e2e design runs
 
 ## Log
 - 2026-12-09: started. Python 3.13.15 only available (see DECISIONS.md).
@@ -74,3 +74,4 @@ val compare vs nn_base, test eval, Phase 9
 - 2026-12-09: baselines done; RAM limited (0.8 GB free) -> 6 workers
 - 2026-12-09: nn_base meets goals on val
 - 2026-12-09: ablations done
+- 2026-12-10: final model = nn_final_seed1
