@@ -50,9 +50,9 @@
 | 9.6 | End-to-end tests | done | 12/12 cases complete, no issues (results/tables/e2e_design.csv) |
 | 10.1 | Best designs per case | in-progress |  |
 | 10.2 | Design-space heatmap | todo | |
-| 10.3 | Publication figures | todo | |
+| 10.3 | Publication figures | in-progress | pipeline, training, metric error, baselines, ablations, robustness (300 dpi PNG+PDF); penalty_2d pending polish |
 | 10.4 | REPORT.md | todo | |
-| 10.5 | Beginner documentation | todo | |
+| 10.5 | Beginner documentation | done | docs/EXPLAINER.md + notebooks/walkthrough.py |
 | 10.6 | Reproducibility | todo | |
 
 ## Current subtask

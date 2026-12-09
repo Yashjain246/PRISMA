@@ -109,8 +109,21 @@ gives), the tool still returns the closest designs and states the limiting const
 * `dataset_distributions.png` — FWHM and FoM distributions per buffer and per top material.
 * `nn_*_errors.png` — histograms of the network's errors (blue: NN only, orange: after refinement);
   dashed lines are the success tolerances.
-* Report figures (pipeline, training curves, baselines, ablations, robustness, heatmap) are described in
-  `REPORT.md` next to each figure.
+* `report_pipeline.png` — the method as a diagram (the dashed arrow is the gradient path).
+* `report_training_curves.png` — Stage A error falling; Stage B validation success (exact metrics) rising
+  and the physics loss falling.
+* `report_metric_scatter.png` — how far the differentiable metrics are from the exact ones (log scale; the
+  dashed line is the success tolerance — both variants are orders of magnitude below it).
+* `report_baselines.png` — success and time per target for our method vs three baselines (time on a log
+  scale: one step up = 10× slower).
+* `report_ablations.png` — what happens when one part of the method is removed.
+* `report_robustness.png` — each dot is a returned design: narrow dips (left) do not survive ±5 %
+  thickness errors; wide dips (right) mostly do.
+* `report_penalty_2d.png` — how much a 2D top layer lowers the best FoM compared with BSA.
+* `fom_heatmap.png` — the main "which materials for which disease" map: rows are material combinations,
+  columns are disease presets, colour/number is the best achievable FoM (– means no valid deep dip).
+* `final_designs_<preset>.png` — R(θ) of the best design of each case family (A–E) for one disease:
+  blue healthy, orange diseased; the distance between the two dips is the signal.
 
 ## 6. Words used
 
