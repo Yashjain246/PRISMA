@@ -1,0 +1,24 @@
+# Physics and design-space settings (see CLAUDE.md B4, B5, B7).
+wavelength_nm: 633.0
+prism: BK7
+buffers: [MgF2, LiF, CYTOP, TeflonAF]
+metals: [Au, Ag, Cu]
+top_materials: [BSA, graphene, MoS2, MoSe2, WS2, WSe2, MXene]   # first = continuous top layer
+max_2d_layers: 5
+bounds_nm:
+  buffer: [500.0, 2500.0]
+  metal: [15.0, 50.0]
+  bsa: [2.0, 10.0]
+validity:
+  theta_c_margin_deg: 0.05
+  theta_max_deg: 85.0
+  rmin_max: 0.1
+  second_dip_ratio: 0.5
+grid:
+  coarse_step_deg: 0.01
+  coarse_max_deg: 89.9
+  medium_points: 801
+  medium_min_half_width_deg: 0.1
+  fine_points: 801
+  fine_fwhm_mult: 3.0
+  fine_min_half_width_deg: 0.03
