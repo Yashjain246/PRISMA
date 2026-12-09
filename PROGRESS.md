@@ -40,7 +40,7 @@
 | 7.6 | Refinement | in-progress | val: NN+refine K=100 99.8%, 0.028 s/target |
 | 8.1 | Acceptance thresholds | todo | |
 | 8.2 | Optimization ladder | done | not needed: all 8.1 goals met on val (0/3 attempts) |
-| 8.3 | Ablations | todo | |
+| 8.3 | Ablations | done | keep warm start (+57.5 pts) and (I) (-5.4% FWHM err); drop penalties, theta_c input |
 | 8.4 | Seeds | todo | 2 seeds (user instruction) |
 | 9.1 | Design tool core | in-progress | design.py written (target + rules modes, robustness, region plot, outputs); untested until a model exists |
 | 9.2 | Robustness | todo | |
@@ -56,10 +56,10 @@
 | 10.6 | Reproducibility | todo | |
 
 ## Current subtask
-8.3 ablations + 8.4 seed 1 (background, ~2 h)
+8.4 final setup, seeds 0 and 1 (background)
 
 ## Next step
-test-split evaluation, Phase 9 design tool
+val compare vs nn_base, test eval, Phase 9
 
 ## Log
 - 2026-12-09: started. Python 3.13.15 only available (see DECISIONS.md).
@@ -73,3 +73,4 @@ test-split evaluation, Phase 9 design tool
 - 2026-12-09: 4.x done with full dataset
 - 2026-12-09: baselines done; RAM limited (0.8 GB free) -> 6 workers
 - 2026-12-09: nn_base meets goals on val
+- 2026-12-09: ablations done

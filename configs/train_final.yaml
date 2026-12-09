@@ -1,0 +1,18 @@
+# Inverse-network training (Phases 7.3-7.4). Override entries with --set key=value.
+name: nn_final
+seed: 0
+drop_theta_c: true    # ablation 8.3: theta_c input did not meet the keep rule
+n_jobs: 10            # worker processes for the NumPy window finder / exact metrics
+val_subset: 2000      # validation rows scored with exact metrics for early stopping
+model: {width: 256, depth: 4, layernorm: false, residual: false, heads: 1}
+stage_a: {epochs: 40, batch: 512, lr: 1.0e-3, patience: 5}
+stage_b: {epochs: 12, batch: 256, lr: 2.0e-4, eval_every: 1, patience: 3, max_minutes: 75, max_train: 24576, anneal: false}   # max_train: fresh random subset per epoch (time budget)
+loss:
+  w_S: 1.0
+  w_F: 1.0
+  w_R: 1.0
+  w_pen: {shallow: 1.0, position: 1.0, second: 1.0}
+  variant: I
+  tau: 0.01
+  kappa: 0.01
+  use_penalties: false   # ablation 8.3: penalties did not meet the keep rule

@@ -1,0 +1,2 @@
+seed,method,n,success,valid,med_rel_dS,med_rel_dFWHM,med_abs_dRmin,minutes
+0,nn_base,2000,0.944,0.976,0.0019581292855091257,0.007746147234285244,0.004019102567245841,39.73177192211151
