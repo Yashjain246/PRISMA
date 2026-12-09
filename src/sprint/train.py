@@ -135,7 +135,7 @@ def stage_b(model, data, sp, norm, cfg, out, val_idx):
     if b.get("max_train"):
         tr = np.random.default_rng(cfg["seed"]).choice(tr, min(b["max_train"], len(tr)), replace=False)
     # optional oversampling of rows (e.g. failures) via weights file
-    steps_per_epoch = int(np.ceil(len(tr) / b["batch"]))
+    steps_per_epoch = max(1, len(tr) // b["batch"])
     total = steps_per_epoch * b["epochs"]
     sched = tf.keras.optimizers.schedules.CosineDecay(b["lr"], total, alpha=0.05)
     opt = tf.keras.optimizers.Adam(sched)
@@ -161,7 +161,8 @@ def stage_b(model, data, sp, norm, cfg, out, val_idx):
             lc.tau, lc.kappa = tau0 * f, kappa0 * f
         perm = rng.permutation(len(tr))
         losses, t_ep = [], time.time()
-        for i in range(0, len(perm), b["batch"]):
+        # full batches only: a fixed shape means XLA compiles the TMM once
+        for i in range(0, max(1, len(perm) - b["batch"] + 1), b["batch"]):
             rows = tr[perm[i : i + b["batch"]]]
             x = Xall[perm[i : i + b["batch"]]]
             t = targets(data, rows)

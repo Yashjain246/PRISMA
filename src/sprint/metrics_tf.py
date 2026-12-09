@@ -101,7 +101,7 @@ def interp_metrics(theta: tf.Tensor, R: tf.Tensor, crossing: str = "iqi") -> dic
     a small difference of two large crossing velocities, so that oscillation corrupts ∂FWHM/∂d
     (DECISIONS.md, 4.4). IQI error is O(step³), which removes the problem.
     """
-    P = R.shape[1]
+    P = tf.shape(R)[1]  # dynamic: batch/grid dims are relaxed inside the compiled core
     Rs = tf.stop_gradient(R)
     i = tf.argmin(Rs, axis=1, output_type=tf.int32)
     edge = (i == 0) | (i == P - 1)
@@ -230,7 +230,7 @@ def metrics_core(d, prep, variant="I", tau=0.01, kappa=0.01, xla=True):
     B = tf.shape(d)[0]
     fn = reflectance_xla if xla else reflectance
     th_all = prep["th_all"]
-    P = th_all.shape[1] - 1
+    P = tf.shape(th_all)[1] - 1
     R_all = fn(prep["n_all"], tf.concat([d, d], 0), th_all)
     th_h, th_d = th_all[:B, :P], th_all[B:, :P]
     R_h, R2, R_d = R_all[:B, :P], R_all[:B, P], R_all[B:, :P]
