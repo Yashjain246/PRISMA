@@ -5,7 +5,7 @@ n_jobs: 10            # worker processes for the NumPy window finder / exact met
 val_subset: 2000      # validation rows scored with exact metrics for early stopping
 model: {width: 256, depth: 4, layernorm: false, residual: false, heads: 1}
 stage_a: {epochs: 40, batch: 512, lr: 1.0e-3, patience: 5}
-stage_b: {epochs: 12, batch: 256, lr: 2.0e-4, eval_every: 1, patience: 3, max_minutes: 85, max_train: null, anneal: false}
+stage_b: {epochs: 12, batch: 256, lr: 2.0e-4, eval_every: 1, patience: 3, max_minutes: 75, max_train: 24576, anneal: false}   # max_train: fresh random subset per epoch (time budget)
 loss:
   w_S: 1.0
   w_F: 1.0

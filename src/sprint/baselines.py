@@ -95,6 +95,7 @@ def main(argv=None):
     ap.add_argument("--methods", default="nn,de,ms")
     ap.add_argument("--n", type=int, default=300)
     ap.add_argument("--jobs", type=int, default=10)
+    ap.add_argument("--ms-chunks", type=int, default=4)
     a = ap.parse_args(argv)
     data, sp = load_dataset(), load_splits()
     idx = test_targets(data, sp, a.n)
@@ -127,8 +128,13 @@ def main(argv=None):
         from .refine import multistart
 
         t0 = time.time()
-        r = multistart(t, starts=8, steps=200, n_jobs=a.jobs, verbose=True)
-        m = r["metrics"]
+        # chunks of targets keep the full-batch TF tensors small (laptop RAM)
+        parts = []
+        for c in np.array_split(np.arange(len(t["S"])), a.ms_chunks):
+            parts.append(multistart({k: v[c] for k, v in t.items()}, starts=8, steps=200, n_jobs=a.jobs,
+                                    verbose=True)["metrics"])
+            print(f"  chunk done ({len(c)} targets, {time.time() - t0:.0f}s)", flush=True)
+        m = {k: np.concatenate([q[k] for q in parts]) for k in parts[0]}
         summ.append(dict(summarize(m, t, time.time() - t0, "multistart"), parallel=f"TF + {a.jobs} processes"))
         frames.append(per_target_frame("multistart", t, m))
         print(summ[-1], flush=True)
