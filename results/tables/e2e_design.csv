@@ -10,4 +10,4 @@ malaria_trophozoite,--preset malaria_trophozoite --S 60.6 --fwhm 0.5399,True,Tru
 malaria_schizont,--preset malaria_schizont --S 60.6 --fwhm 0.5399,True,True,5,MgF2/Cu/MXenex3,60.672036214881786,0.5382125379402822,0.041985958767017294,True,0.795,meets all targets within tolerance,
 water_like_generic,--preset water_like_generic --S 48.9 --fwhm 0.8235,True,True,5,MgF2/Cu/WSe2x1,48.9418801049808,0.8193538017739854,0.04839044826100208,True,0.79,meets all targets within tolerance,
 impossible_S150,--preset adrenal_pc12 --S 150 --fwhm 0.02,True,False,5,MgF2/Ag/BSA,57.70054892035549,0.02013196757710034,0.0048084615726432375,True,0.0,closest achievable; limited by sensitivity (error 0.615 vs tolerance 0.03),
-rules_jurkat,--preset blood_jurkat --rule S>=55 --rule Rmin<=0.1 --objective min_fwhm,True,True,5,MgF2/Cu/BSA,55.028035826226585,0.20441117682089782,0.0007836523089462219,True,0.48,satisfies all rules,
+rules_jurkat,--preset blood_jurkat --rule S>=55 --rule Rmin<=0.1 --objective min_fwhm,True,True,5,LiF/Ag/BSA,55.16106255903399,0.09113902468781987,0.04792350076355875,True,0.475,satisfies all rules,
