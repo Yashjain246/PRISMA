@@ -21,12 +21,15 @@ def _sub(t, idx):
 
 
 def refine(u0: np.ndarray, t: dict, steps: int = 100, lr: float = 0.05, lc: LossConfig | None = None,
-           n_jobs: int = 10, early_stop: bool = True, verbose: bool = False) -> dict:
+           n_jobs: int = 10, early_stop: bool = True, verbose: bool = False,
+           group: np.ndarray | None = None) -> dict:
     """Refine B designs from unit-thickness starts ``u0`` (B,3) toward targets ``t``.
 
     The TF pass always uses the full batch (a fixed shape, so XLA compiles once); finished designs get
     zero gradient and their windows are not recomputed. Returns best unit thicknesses, best exact
     metrics, success flags, steps used, best exact loss and wall time.
+    ``group`` (B,) ints: rows sharing a group (several starts for one target) all stop as soon as one
+    of them is a success.
     """
     from .metrics_tf import Windows
 
@@ -38,6 +41,7 @@ def refine(u0: np.ndarray, t: dict, steps: int = 100, lr: float = 0.05, lc: Loss
     opt = tf.keras.optimizers.Adam(lr)
     best_u = np.array(u0, float)
     best_L = np.full(B, np.inf)
+    best_ok = np.zeros(B, bool)
     best_m = None
     done = np.zeros(B, bool)
     n_steps = np.zeros(B, int)
@@ -59,7 +63,10 @@ def refine(u0: np.ndarray, t: dict, steps: int = 100, lr: float = 0.05, lc: Loss
         ex = wa.exact
         ta = _sub(t, act)
         Lx = target_loss(ex, ta, (lc.w_S, lc.w_F, lc.w_R))
-        better = Lx < best_L[act]
+        ok = success(ex, ta)
+        # a success always beats a non-success; otherwise the lower exact loss wins
+        better = (ok & ~best_ok[act]) | ((ok == best_ok[act]) & (Lx < best_L[act]))
+        best_ok[act[better]] = ok[better]
         ui = u.numpy()[act]
         best_u[act[better]] = ui[better]
         best_L[act[better]] = Lx[better]
@@ -68,11 +75,13 @@ def refine(u0: np.ndarray, t: dict, steps: int = 100, lr: float = 0.05, lc: Loss
                       for kk, v in ex.items()}
         for kk, v in ex.items():
             best_m[kk][act[better]] = np.asarray(v)[better]
-        ok = success(ex, ta)
-        done[act[ok]] = True
         n_steps[act] = k
+        done[act[ok]] = True
+        if group is not None and ok.any():
+            done |= np.isin(group, group[act[ok]])
         if verbose and k % 10 == 0:
-            print(f"  step {k:3d}: active {len(act):5d}, success {done.mean():.3f}, "
+            sr = best_ok.mean() if group is None else np.isin(np.unique(group), group[best_ok]).mean()
+            print(f"  step {k:3d}: active {len(act):5d}, success {sr:.3f}, "
                   f"mean best loss {np.mean(np.minimum(best_L, 20)):.3f}, {time.time() - t0:.0f}s", flush=True)
         if k == steps or (early_stop and done.all()):
             break
@@ -97,8 +106,10 @@ def multistart(t: dict, starts: int = 8, steps: int = 200, lr: float = 0.05, see
     rep = np.repeat(np.arange(B), starts)
     tt = _sub(t, rep)
     u0 = rng.uniform(0.02, 0.98, (B * starts, 3))
-    r = refine(u0, tt, steps, lr, lc, n_jobs, early_stop=True, verbose=verbose)
-    L = r["loss"].reshape(B, starts)
+    r = refine(u0, tt, steps, lr, lc, n_jobs, early_stop=True, verbose=verbose, group=rep)
+    # best start per target: a success first, then the lowest exact loss
+    L = np.where(r["success"], -1e9, 0.0) + r["loss"]
+    L = L.reshape(B, starts)
     j = np.argmin(L, 1)
     pick = np.arange(B) * starts + j
     m = {k: v[pick] for k, v in r["metrics"].items()}
