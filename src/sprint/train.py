@@ -31,6 +31,9 @@ from .settings import DATA, ROOT
 from .success import success, summarize
 
 
+DROP = {"theta_c": False}  # set from the run config (ablation 8.3)
+
+
 def set_seeds(seed: int):
     random.seed(seed)
     np.random.seed(seed)
@@ -53,7 +56,7 @@ def predict_unit(model, X, heads_pick: str = "first", bs: int = 4096) -> np.ndar
 
 def exact_eval(model, data, idx, norm, n_jobs, heads=1):
     """Exact metrics of NN-only proposals for rows ``idx`` (best head by exact loss if multi-head)."""
-    X = features(data, idx, norm)
+    X = features(data, idx, norm, DROP["theta_c"])
     t = targets(data, idx)
     U = predict_unit(model, X, "all" if heads > 1 else "first")
     if heads == 1:
@@ -81,8 +84,8 @@ def exact_eval(model, data, idx, norm, n_jobs, heads=1):
 def stage_a(model, data, sp, norm, cfg, out):
     """Supervised warm start (7.3)."""
     a = cfg["stage_a"]
-    Xtr, (Ytr, Mtr) = features(data, sp["train"], norm), labels(data, sp["train"])
-    Xva, (Yva, Mva) = features(data, sp["val"], norm), labels(data, sp["val"])
+    Xtr, (Ytr, Mtr) = features(data, sp["train"], norm, DROP["theta_c"]), labels(data, sp["train"])
+    Xva, (Yva, Mva) = features(data, sp["val"], norm, DROP["theta_c"]), labels(data, sp["val"])
     opt = tf.keras.optimizers.Adam(a["lr"])
     heads = cfg["model"].get("heads", 1)
 
@@ -139,7 +142,7 @@ def stage_b(model, data, sp, norm, cfg, out, val_idx):
     total = steps_per_epoch * b["epochs"]
     sched = tf.keras.optimizers.schedules.CosineDecay(b["lr"], total, alpha=0.05)
     opt = tf.keras.optimizers.Adam(sched)
-    Xtr_all = features(data, tr, norm)
+    Xtr_all = features(data, tr, norm, DROP["theta_c"])
     rng = np.random.default_rng(cfg["seed"] + 1)
     best, best_w, bad, hist = -1.0, model.get_weights(), 0, []
     tau0, kappa0 = lc.tau, lc.kappa
@@ -231,6 +234,7 @@ def main(argv=None):
     out.mkdir(parents=True, exist_ok=True)
     (out / "config.yaml").write_text(yaml.safe_dump(cfg), encoding="utf-8")
     set_seeds(cfg["seed"])
+    DROP["theta_c"] = bool(cfg.get("drop_theta_c", False))
     data = load_dataset(a.dataset)
     sp_path = DATA / f"{a.dataset}_splits.npz"
     sp = load_splits(a.dataset) if sp_path.exists() else make_splits(data, a.dataset)

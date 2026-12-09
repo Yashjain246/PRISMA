@@ -74,12 +74,16 @@ class Normalizer:
         return cls(x.mean(0), x.std(0) + 1e-12)
 
 
-def features(data: dict, idx, norm: Normalizer) -> np.ndarray:
-    """Float32 NN inputs for rows ``idx``: standardised continuous targets + config one-hot."""
+def features(data: dict, idx, norm: Normalizer, drop_theta_c: bool = False) -> np.ndarray:
+    """Float32 NN inputs for rows ``idx``: standardised continuous targets + config one-hot.
+    ``drop_theta_c`` (ablation 8.3) zeroes the standardised critical-angle input (column 5)."""
     cont = continuous_inputs(data["S"][idx], data["fwhm"][idx], data["R_min"][idx], data["n_h"][idx],
                              data["n_d"][idx], data["theta_c"][idx])
     oh = onehot_matrix()[data["cfg"][idx]]
-    return np.concatenate([norm(cont), oh], 1).astype(np.float32)
+    z = norm(cont)
+    if drop_theta_c:
+        z[:, CONT.index("theta_c")] = 0.0
+    return np.concatenate([z, oh], 1).astype(np.float32)
 
 
 def labels(data: dict, idx) -> np.ndarray:

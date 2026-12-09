@@ -28,14 +28,14 @@
 | 5.2 | Dataset generation | done | 107,712 valid designs (4.2% acceptance; 187/372 at quota, min 16); 165 mode hops removed |
 | 5.3 | Splits | done | train 86,164 / val 10,772 / test 10,776 |
 | 5.4 | Exploration figures | done | B8 trends confirmed (buffer matching, S~50, 2D widens dip); docs/dataset.md |
-| 6.1 | Nearest-neighbour baseline | in-progress |  |
-| 6.2 | Differential evolution baseline | todo | |
-| 6.3 | Multi-start gradient baseline | todo | |
-| 6.4 | Baseline table | todo | |
+| 6.1 | Nearest-neighbour baseline | done | NN lookup 32.7% success, 0.012 s/target |
+| 6.2 | Differential evolution baseline | done | DE 99.7% success, 11.8 s/target (10 proc), 117 s single-process |
+| 6.3 | Multi-start gradient baseline | done | multistart 98.7% success, 4.0 s/target (TF + 6 proc, chunks of 75 targets) |
+| 6.4 | Baseline table | done | results/tables/baselines.csv |
 | 7.1 | Data pipeline | todo | |
 | 7.2 | Model | todo | |
 | 7.3 | Stage A warm start | todo | |
-| 7.4 | Stage B physics-in-the-loop | todo | |
+| 7.4 | Stage B physics-in-the-loop | in-progress |  |
 | 7.5 | NN evaluation | todo | |
 | 7.6 | Refinement | in-progress | refine.py written; test: 8/12 successes from perturbed starts in 60 steps |
 | 8.1 | Acceptance thresholds | todo | |
@@ -56,10 +56,10 @@
 | 10.6 | Reproducibility | todo | |
 
 ## Current subtask
-Phase 6 baselines (nn, de, multistart) on 300 test targets
+7.3/7.4 full training run nn_base (background)
 
 ## Next step
-Stage B smoke run on real dataset, then full training
+7.5 evaluation, 7.6 NN+refine
 
 ## Log
 - 2026-12-09: started. Python 3.13.15 only available (see DECISIONS.md).
@@ -71,3 +71,4 @@ Stage B smoke run on real dataset, then full training
 - 2026-12-09: User: cap ladder at 3 attempts, use 2 seeds.
 - 2026-12-09: Phase 5 committed; mode-hop rule added
 - 2026-12-09: 4.x done with full dataset
+- 2026-12-09: baselines done; RAM limited (0.8 GB free) -> 6 workers
