@@ -19,16 +19,16 @@
 | 3.2 | TF/NumPy parity | done | 1000 designs incl. extremes: max abs(R_tf-R_np)=6.6e-13 |
 | 3.3 | Gradient check | done | vs mpmath FD: median rel 9.4e-9, p99 2.0e-5 (abs floor 2.3e-11) |
 | 3.4 | Speed | done | 256x801x2 fwd+bwd: graph 300 ms, XLA 210 ms (exp-trick 228 ms); 150 ms not reached |
-| 4.1 | Window finder | done | windows = NumPy zoom itself; identical on 109/109 smoke designs (full check on dataset pending in 4.3 run) |
+| 4.1 | Window finder | done | windows identical to exact metrics on 3000 dataset designs (8.5 ms/design) |
 | 4.2 | Differentiable metric variants | done | I (IQI crossings, softmin at window edge) and S variants; compiled tf.function core |
-| 4.3 | Metric accuracy vs exact | in-progress |  |
-| 4.4 | Gradient sanity | todo | |
+| 4.3 | Metric accuracy vs exact | done | (I) FWHM med 1.5e-5; (S) tau=kappa=0.01 FWHM med 5.8e-3; both pass |
+| 4.4 | Gradient sanity | done | sign agreement >=99.8%; (I) chosen (FWHM grad err 6e-4 vs 3.1e-3) |
 | 4.5 | Feasibility penalties | done | shallow/position/second: 0 on valid design, >0 with finite nonzero grad on failing ones (4 tests pass) |
 | 5.1 | Sampler | done | uniform thicknesses in bounds, n_h~U(1.33,1.41), /dn/~U(0.002,0.04) random sign |
 | 5.2 | Dataset generation | done | 107,712 valid designs (4.2% acceptance; 187/372 at quota, min 16); 165 mode hops removed |
 | 5.3 | Splits | done | train 86,164 / val 10,772 / test 10,776 |
 | 5.4 | Exploration figures | done | B8 trends confirmed (buffer matching, S~50, 2D widens dip); docs/dataset.md |
-| 6.1 | Nearest-neighbour baseline | todo | |
+| 6.1 | Nearest-neighbour baseline | in-progress |  |
 | 6.2 | Differential evolution baseline | todo | |
 | 6.3 | Multi-start gradient baseline | todo | |
 | 6.4 | Baseline table | todo | |
@@ -56,10 +56,10 @@
 | 10.6 | Reproducibility | todo | |
 
 ## Current subtask
-4.1/4.3/4.4 metric variant evaluation on the real dataset
+Phase 6 baselines (nn, de, multistart) on 300 test targets
 
 ## Next step
-Phase 6 baselines
+Stage B smoke run on real dataset, then full training
 
 ## Log
 - 2026-12-09: started. Python 3.13.15 only available (see DECISIONS.md).
@@ -70,3 +70,4 @@ Phase 6 baselines
 - 2026-12-09: Dataset run 1 crashed (out of memory, 7.2 GB RAM at 92 % load); nothing saved. Added checkpoints, 6 workers.
 - 2026-12-09: User: cap ladder at 3 attempts, use 2 seeds.
 - 2026-12-09: Phase 5 committed; mode-hop rule added
+- 2026-12-09: 4.x done with full dataset

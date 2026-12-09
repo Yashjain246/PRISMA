@@ -132,14 +132,14 @@ def stage_b(model, data, sp, norm, cfg, out, val_idx):
     lc = LossConfig(**{k: v for k, v in cfg["loss"].items()})
     heads = cfg["model"].get("heads", 1)
     tr = sp["train"]
-    if b.get("max_train"):
-        tr = np.random.default_rng(cfg["seed"]).choice(tr, min(b["max_train"], len(tr)), replace=False)
-    # optional oversampling of rows (e.g. failures) via weights file
-    steps_per_epoch = max(1, len(tr) // b["batch"])
+    # max_train: each epoch uses a fresh random subset of this size (time budget), so successive
+    # epochs still cover the whole training set
+    n_ep = min(b.get("max_train") or len(tr), len(tr))
+    steps_per_epoch = max(1, n_ep // b["batch"])
     total = steps_per_epoch * b["epochs"]
     sched = tf.keras.optimizers.schedules.CosineDecay(b["lr"], total, alpha=0.05)
     opt = tf.keras.optimizers.Adam(sched)
-    Xall = features(data, tr, norm)
+    Xtr_all = features(data, tr, norm)
     rng = np.random.default_rng(cfg["seed"] + 1)
     best, best_w, bad, hist = -1.0, model.get_weights(), 0, []
     tau0, kappa0 = lc.tau, lc.kappa
@@ -159,12 +159,12 @@ def stage_b(model, data, sp, norm, cfg, out, val_idx):
         if lc.variant == "S" and b.get("anneal", False):  # anneal soft temperatures downwards
             f = 1.0 - 0.75 * ep / max(1, b["epochs"] - 1)
             lc.tau, lc.kappa = tau0 * f, kappa0 * f
-        perm = rng.permutation(len(tr))
+        perm = rng.permutation(len(tr))[:n_ep]
         losses, t_ep = [], time.time()
         # full batches only: a fixed shape means XLA compiles the TMM once
         for i in range(0, max(1, len(perm) - b["batch"] + 1), b["batch"]):
             rows = tr[perm[i : i + b["batch"]]]
-            x = Xall[perm[i : i + b["batch"]]]
+            x = Xtr_all[perm[i : i + b["batch"]]]
             t = targets(data, rows)
             with tf.GradientTape() as tape:
                 u = model(x, training=True)
