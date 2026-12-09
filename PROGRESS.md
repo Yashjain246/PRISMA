@@ -2,19 +2,19 @@
 
 | id | title | status | key result |
 | --- | --- | --- | --- |
-| 0.1 | Repository skeleton | in-progress | |
-| 0.2 | Environment | todo | |
-| 0.3 | Reference intake | todo | |
-| 1.1 | Materials library | todo | |
-| 1.2 | BK7 check | todo | |
-| 1.3 | Samples | todo | |
-| 1.4 | Configuration enumerator | todo | |
-| 2.1 | NumPy TMM | todo | |
-| 2.2 | Physics unit tests | todo | |
-| 2.3 | Exact metrics | todo | |
-| 2.4 | Metric accuracy test | todo | |
-| 2.5 | Wark 2005 regression | todo | |
-| 2.6 | Physics screens | todo | |
+| 0.1 | Repository skeleton | done | tree + first commit |
+| 0.2 | Environment | done | Python 3.13.15 venv, TF-CPU 2.22.0, complex128 matmul + GradientTape OK |
+| 0.3 | Reference intake | done | docs/reference_notes.md |
+| 1.1 | Materials library | done | 15 materials; 5 verified vs refractiveindex.info (<2 %) |
+| 1.2 | BK7 check | done | Sellmeier n(0.633)=1.51509 |
+| 1.3 | Samples | done | 10 presets |
+| 1.4 | Configuration enumerator | done | 372 configs, 84 combos, unique one-hots |
+| 2.1 | NumPy TMM | done | max abs(R-R_tmm)=1.27e-12, 1 point refereed by mpmath (ours 4.6e-13 from exact) |
+| 2.2 | Physics unit tests | done | Fresnel <1e-13, TIR R=1 <1e-12, R in [0,1], zero-thickness OK |
+| 2.3 | Exact metrics | done | 3-stage zoom, top-3 candidates; 13 ms/design |
+| 2.4 | Metric accuracy test | done | 300 designs: max dtheta 8.4e-6 deg, FWHM rel 2.6e-5, dRmin 1.5e-7 |
+| 2.5 | Wark 2005 regression | done | theta_c 50.910 (50.91), conv FWHM 1.186 (1.19), LRSPR 0.1456 (0.146), best Au 30 nm |
+| 2.6 | Physics screens | in-progress |  |
 | 3.1 | TF TMM implementation | todo | |
 | 3.2 | TF/NumPy parity | todo | |
 | 3.3 | Gradient check | todo | |
@@ -56,10 +56,11 @@
 | 10.6 | Reproducibility | todo | |
 
 ## Current subtask
-0.1
+2.6
 
 ## Next step
-0.2 environment check.
+Run physics screens, then Phase 3 TF TMM
 
 ## Log
 - 2026-12-09: started. Python 3.13.15 only available (see DECISIONS.md).
+- 2026-12-09: Phases 0-2.5 done. Random-design acceptance 3.4 %.
