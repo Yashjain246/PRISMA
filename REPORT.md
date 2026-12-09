@@ -22,11 +22,12 @@ logged in `DECISIONS.md`; the step-by-step record is `PROGRESS.md`.
 * **Against baselines** (300 fixed test targets, `results/tables/baselines.csv`): network + refinement
   100 % success at 0.097 s per target vs differential evolution 99.7 % at 11.8 s (**122× faster**),
   multi-start gradient 98.7 % at 4.0 s, nearest-neighbour lookup 32.7 %.
-* **Physics findings.** (i) The buffer index must match the sample index: MgF2/LiF suit n ≈ 1.36–1.41
-  (cancer cells, malaria), CYTOP/Teflon AF suit n ≈ 1.33–1.34. (ii) LRSPR sensitivity is ~40–75 deg/RIU
-  for every stack; the design freedom is in the dip width. (iii) 2D top layers never raise the best
-  achievable FoM in LRSPR; BSA barely changes it. (iv) The narrowest dips (FWHM ≈ 0.02°) are not robust
-  to ±5 % thickness errors.
+* **Physics findings** (§5). (i) The buffer index must match the sample index: MgF2/LiF suit
+  n ≈ 1.36–1.41 (cancer cells, malaria), CYTOP/Teflon AF suit n ≈ 1.33–1.34. (ii) The best design for every
+  cancer and malaria preset is MgF2/Ag/BSA (FoM 1892–3974 1/RIU), and CYTOP/Ag/BSA for a water-like sample
+  (3251). (iii) Sensitivity stays 37–78 deg/RIU; the design freedom is in the dip width. (iv) 2D top layers
+  never raise the best FoM in LRSPR (0 of 463 comparisons): −30 % (WS2) to −77 % (MXene) with Ag.
+  (v) The narrowest dips (FWHM ≈ 0.02°) do not survive ±5 % thickness errors.
 
 All goals of the plan (CLAUDE.md 8.1) are met; see §4.4.
 
@@ -181,7 +182,59 @@ returned designs with FWHM > 0.45°, 92 % keep a success yield ≥ 65 % under ±
 resonance angle spreads by 0.037–0.040° (std), more than the dip width. Narrow dips need tighter fabrication control (or a
 calibrated reference channel).
 
-<!-- FINAL_DESIGNS -->
+## 5. Which materials suit which disease
+
+### 5.1 Method
+For each of the 10 presets and each of the 84 material combinations (2D tops at one layer), the best FoM
+with a valid dip and R_min ≤ 0.1 was found by the design tool's rules mode (objective max FoM, starting
+from three network proposals) followed by a differential-evolution polish seeded with that design
+(`scripts/final_designs.py`, `scripts/polish_fom_map.py`; DECISIONS 10.1/10.2). The polish was needed:
+an independent large-budget DE (`results/tables/fom_check_de.csv`) showed the gradient optimiser alone
+reached only half the best FoM for the malaria presets, whose optimum lies on the R_min = 0.1 boundary.
+After the polish, 578 of 840 (preset, combination) cells have a valid deep dip
+(`results/tables/fom_map.csv`; column FoM_tool keeps the pre-polish value).
+
+### 5.2 Design-space map — `results/figures/fom_heatmap.png`
+
+* **Buffer matching decides feasibility.** MgF2 and LiF (n = 1.38–1.39) give valid deep dips for all
+  cancer and malaria presets (n_h 1.360–1.408) but are poor for the water-like sample (n = 1.333, best
+  MgF2 FoM 350). CYTOP and Teflon AF (n = 1.34, 1.31) are best for water-like samples (CYTOP/Ag/BSA 3251,
+  TeflonAF/Ag/BSA 1727), weak or invalid above n ≈ 1.37; for the cell samples Teflon AF gives only marginal designs
+  (TeflonAF/Au/2D at skin_basal, FoM ≤ 84) and nothing valid above n_h = 1.36.
+* **Silver wins** in every column: Ag stacks reach FoM 1892–3974, Au 367–1226, Cu 283–838 (MgF2 buffer).
+* **BSA is the best top layer everywhere.** In none of the 463 cells where both a 2D and the BSA version
+  are valid does the 2D layer give a higher FoM. Median FoM change vs BSA (`report_penalty_2d.png`):
+  Ag — WS2 −30 %, WSe2 −33 %, graphene −39 %, MoSe2 −51 %, MoS2 −52 %, MXene −77 %;
+  Au −11 to −44 %; Cu −10 to −37 % (MXene always worst, WS2/WSe2 least harmful, as in the earlier screens).
+* **Sensitivity** of the best designs is 37–78 deg/RIU (5th–95th percentile 40–71); the FoM differences
+  come from the dip width.
+
+### 5.3 Best design per case family (CLAUDE.md 10.1) — `results/tables/final_designs.csv`
+
+Best FoM (1/RIU) of each family, with R_min ≤ 0.1. A: MgF2/Ag/{BSA, WS2, WSe2, graphene};
+B: MgF2/Au/{BSA, WS2, WSe2}; C: MgF2/Cu/{graphene, BSA}; D: CYTOP/{Ag, Au}/BSA (water-like only);
+E: LiF/{Ag, Au}/{BSA, WS2}. In every family and preset the winner is the BSA member.
+
+| Preset (n_h → n_d) | A (MgF2/Ag) | B (MgF2/Au) | C (MgF2/Cu) | D (CYTOP) | E (LiF) |
+| --- | --- | --- | --- | --- | --- |
+| skin_basal (1.360 → 1.380) | 1892 | 367 | 283 | – | 561 |
+| cervical_hela (1.368 → 1.392) | 3021 | 529 | 350 | – | 1679 |
+| blood_jurkat (1.376 → 1.390) | 3208 | 547 | 365 | – | 2293 |
+| adrenal_pc12 (1.381 → 1.395) | 3534 | 599 | 400 | – | 2578 |
+| breast_mda_mb_231 (1.385 → 1.399) | 3810 | 648 | 434 | – | 2971 |
+| breast_mcf7 (1.387 → 1.401) | 3968 | 677 | 453 | – | 3098 |
+| malaria_ring (1.408 → 1.396) | 3974 | 1226 | 838 | – | 3652 |
+| malaria_trophozoite (1.408 → 1.381) | 3500 | 1083 | 744 | – | 3193 |
+| malaria_schizont (1.408 → 1.371) | 3277 | 1011 | 696 | – | 2939 |
+| water_like_generic (1.333 → 1.343) | 350 | 118 | 88 | 3251 | 282 |
+
+The recommended designs (family A, MgF2/Ag/BSA) use 1138–2500 nm MgF2, 15.0–17.2 nm Ag and 2.0–2.9 nm
+BSA (skin_basal: 10.0 nm), with S = 39–73 deg/RIU, FWHM = 0.016–0.021° and R_min = 0.100
+(`results/tables/final_designs.csv`). Two patterns matter for fabrication: the optimum pushes the metal to
+the 15 nm lower bound and R_min to the 0.1 limit (a thinner film gives a narrower dip but a shallower one),
+and these narrow dips are the ones that are sensitive to thickness errors (§4.5). R(θ) curves of each
+family's best design: `results/figures/final_designs_<preset>.png`.
+
 
 ## 6. Limitations
 
@@ -196,8 +249,8 @@ calibrated reference channel).
 * Success targets were drawn from the dataset's own (random) designs; very ambitious targets (e.g. FWHM
   at the physical limit) are handled by refinement and rules mode, but the network's accuracy there is
   lower.
-* Seed statistics come from 2 runs; FoM maps use a bounded optimisation budget and are lower bounds of
-  the truly achievable FoM.
+* Seed statistics come from 2 runs. FoM maps use a bounded optimisation budget (gradient optimiser + DE
+  15 × 60) and are lower bounds of the truly achievable FoM; the DE cross-check cases agree within 0.1 %.
 
 ## 7. Next steps
 

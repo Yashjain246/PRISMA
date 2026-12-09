@@ -19,6 +19,25 @@ PY = sys.executable
 ENV = dict(os.environ, PYTHONUTF8="1", TF_CPP_MIN_LOG_LEVEL="2")
 
 
+SELECT = """
+import shutil, pandas as pd
+from sprint.settings import DATA, RESULTS, ROOT, TABLES
+sc = {s: pd.read_csv(TABLES / f"nn_val_nn_final_seed{s}.csv").set_index("method").loc["nn_refine_K100", "success"]
+      + 1e-3 * pd.read_csv(TABLES / f"nn_val_nn_final_seed{s}.csv").set_index("method").loc["nn_only", "success"]
+      for s in (0, 1)}
+s = max(sc, key=sc.get)
+run = ROOT / "runs" / f"nn_final_seed{s}"
+dst = RESULTS / "model"
+dst.mkdir(parents=True, exist_ok=True)
+shutil.copy(run / "final.weights.h5", dst / "model.weights.h5")
+for f in ("config.yaml", "history.csv", "val_summary.json"):
+    shutil.copy(run / f, dst / f)
+shutil.copy(DATA / "dataset_norm.json", dst / "norm.json")
+(dst / "run.txt").write_text(f"runs/nn_final_seed{s}")
+print("final model:", run)
+"""
+
+
 def step(name, args):
     print(f"\n=== {name}: {' '.join(args)}", flush=True)
     r = subprocess.run([PY, *args], cwd=ROOT, env=ENV)
@@ -47,10 +66,21 @@ if __name__ == "__main__":
     step("dataset exploration", ["scripts/explore_dataset.py"])
     step("metric variants (4.1/4.3/4.4)", ["scripts/eval_metric_variants.py"])
     step("baselines", ["-m", "sprint.baselines", "--jobs", j])
-    step("training", ["-m", "sprint.train", "--out", "runs/nn_base", "--set", f"n_jobs={j}"])
+    step("training (initial setup)", ["-m", "sprint.train", "--out", "runs/nn_base", "--set", f"n_jobs={j}"])
     step("evaluation (val)", ["-m", "sprint.evaluate", "--run", "runs/nn_base", "--split", "val", "--jobs", j])
-    step("ablations + seeds", ["scripts/run_ablations.py", "--jobs", j])
-    step("evaluation (test)", ["-m", "sprint.evaluate", "--run", "runs/nn_base", "--split", "test", "--jobs", j])
+    step("ablations", ["scripts/run_ablations.py", "--jobs", j, "--only", "ablations"])
+    for seed in (0, 1):  # final setup chosen by the ablations (configs/train_final.yaml)
+        step(f"final training seed {seed}", ["-m", "sprint.train", "--config", "configs/train_final.yaml",
+                                              "--out", f"runs/nn_final_seed{seed}", "--set", f"n_jobs={j}",
+                                              "--set", f"seed={seed}"])
+        step(f"evaluation (val) seed {seed}", ["-m", "sprint.evaluate", "--run", f"runs/nn_final_seed{seed}",
+                                                "--split", "val", "--jobs", j])
+    step("select final model by validation", ["-c", SELECT])
+    best = (ROOT / "results" / "model" / "run.txt").read_text().strip()
+    step("evaluation (test)", ["-m", "sprint.evaluate", "--run", best, "--split", "test", "--jobs", j])
     step("design tool end-to-end", ["scripts/e2e_design.py", "--jobs", j])
-    step("final designs + heatmap", ["scripts/final_designs.py", "--jobs", j])
+    step("final designs (tool)", ["scripts/final_designs.py", "--jobs", j])
+    step("FoM map DE cross-check", ["scripts/check_fom_optimum.py", "--jobs", j])
+    step("FoM map DE polish", ["scripts/polish_fom_map.py", "--jobs", j])
+    step("final designs + heatmap figures", ["scripts/final_designs.py", "--plot-only"])
     step("report figures", ["scripts/report_figures.py"])

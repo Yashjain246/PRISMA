@@ -48,10 +48,10 @@
 | 9.4 | Achievable-region plot | done | achievable_region.png per query |
 | 9.5 | Output | done | JSON + markdown + R(theta) plots in results/designs/<ts>/ |
 | 9.6 | End-to-end tests | done | 12/12 cases complete, no issues (results/tables/e2e_design.csv) |
-| 10.1 | Best designs per case | in-progress |  |
-| 10.2 | Design-space heatmap | todo | |
-| 10.3 | Publication figures | in-progress | pipeline, training, metric error, baselines, ablations, robustness (300 dpi PNG+PDF); penalty_2d pending polish |
-| 10.4 | REPORT.md | todo | |
+| 10.1 | Best designs per case | done | MgF2/Ag/BSA best for all cancer+malaria presets (FoM 1892-3974), CYTOP/Ag/BSA water-like 3251; final_designs.csv |
+| 10.2 | Design-space heatmap | done | fom_heatmap.png: 578/840 valid cells after DE polish; 2D never beats BSA (0/463) |
+| 10.3 | Publication figures | done | 7 report figures + heatmap + per-preset R(theta), 300 dpi PNG+PDF |
+| 10.4 | REPORT.md | done | REPORT.md: method, validation, results, materials map, limitations |
 | 10.5 | Beginner documentation | done | docs/EXPLAINER.md + notebooks/walkthrough.py |
 | 10.6 | Reproducibility | todo | |
 
