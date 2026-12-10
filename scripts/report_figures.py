@@ -15,8 +15,8 @@ import numpy as np
 import pandas as pd
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
-from plasmoforge.plotting import INK, INK2, METAL_COLOR, SERIES, TOP_COLOR, plt, save, setup
-from plasmoforge.settings import FIGURES, RESULTS, ROOT, TABLES
+from prisma.plotting import INK, INK2, METAL_COLOR, SERIES, TOP_COLOR, plt, save, setup
+from prisma.settings import FIGURES, RESULTS, ROOT, TABLES
 
 
 def out(fig, name):
@@ -73,10 +73,10 @@ def training_curves():
 
 
 def metric_scatter(n=500):
-    from plasmoforge.data import load_dataset, load_splits
-    from plasmoforge.metrics_tf import evaluate_tf, find_windows
-    from plasmoforge.physics_loss import layer_indices
-    from plasmoforge.sampler import design_arrays
+    from prisma.data import load_dataset, load_splits
+    from prisma.metrics_tf import evaluate_tf, find_windows
+    from prisma.physics_loss import layer_indices
+    from prisma.sampler import design_arrays
 
     z, sp = load_dataset(), load_splits()
     idx = np.random.default_rng(1).choice(sp["val"], n, replace=False)

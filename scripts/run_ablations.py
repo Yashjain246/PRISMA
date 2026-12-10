@@ -1,6 +1,6 @@
 """Ablations (short runs, ~30 % of Stage-B epochs, same seed) and an extra training seed.
 
-Each run trains with ``plasmoforge.train`` and is scored on the same 2000-row validation subset with exact
+Each run trains with ``prisma.train`` and is scored on the same 2000-row validation subset with exact
 metrics (val_summary.json). Writes results/tables/ablations.csv and results/tables/seeds.csv.
 Run: python scripts/run_ablations.py [--jobs 6] [--only ablations|seeds]
 """
@@ -10,8 +10,8 @@ import sys
 
 import pandas as pd
 
-from plasmoforge.settings import ROOT, TABLES
-from plasmoforge.train import main as train
+from prisma.settings import ROOT, TABLES
+from prisma.train import main as train
 
 SHORT = ["stage_b.epochs=4"]
 ABLATIONS = {

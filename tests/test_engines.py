@@ -1,8 +1,8 @@
 """The compiled (XLA) reflectance engine gives the same exact metrics as the NumPy reference."""
 import numpy as np
 
-import plasmoforge.metrics_np as M
-from plasmoforge.sampler import sample_designs
+import prisma.metrics_np as M
+from prisma.sampler import sample_designs
 
 
 def test_xla_engine_matches_numpy():

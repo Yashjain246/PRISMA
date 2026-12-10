@@ -1,4 +1,4 @@
-"""Start the PlasmoForge web app: ``python -m plasmoforge.webapp [--port 8000] [--no-browser]``."""
+"""Start the PRISMA web app: ``python -m prisma.webapp [--port 8000] [--no-browser]``."""
 import argparse
 import threading
 import webbrowser
@@ -13,10 +13,10 @@ def main():
     import uvicorn
 
     url = f"http://{a.host}:{a.port}"
-    print(f"PlasmoForge is starting at {url}  (Ctrl+C to stop)")
+    print(f"PRISMA is starting at {url}  (Ctrl+C to stop)")
     if not a.no_browser:
         threading.Timer(2.5, lambda: webbrowser.open(url)).start()
-    uvicorn.run("plasmoforge.webapp.server:app", host=a.host, port=a.port, log_level="warning")
+    uvicorn.run("prisma.webapp.server:app", host=a.host, port=a.port, log_level="warning")
 
 
 if __name__ == "__main__":

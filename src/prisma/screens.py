@@ -6,7 +6,7 @@ grid point with Nelder-Mead. Two settings are run:
 * ``legacy``: metal ≥ 10 nm, R_min < 0.3 (comparable with the old reference screens);
 * ``project``: metal ≥ 15 nm, R_min ≤ 0.1 (project rules).
 
-Run: ``python -m plasmoforge.screens``.
+Run: ``python -m prisma.screens``.
 """
 from __future__ import annotations
 

@@ -4,16 +4,16 @@ from functools import lru_cache
 import numpy as np
 import tensorflow as tf
 
-from plasmoforge.metrics_np import OUT_OF_RANGE, SECOND_DIP, SHALLOW, measure_batch
-from plasmoforge.metrics_tf import evaluate_tf, find_windows
-from plasmoforge.penalties import penalties
-from plasmoforge.sampler import sample_designs
+from prisma.metrics_np import OUT_OF_RANGE, SECOND_DIP, SHALLOW, measure_batch
+from prisma.metrics_tf import evaluate_tf, find_windows
+from prisma.penalties import penalties
+from prisma.sampler import sample_designs
 
 
 @lru_cache(maxsize=1)
 def _pool(n=2500, seed=0):
     """Random BSA-config designs (all 3 thicknesses matter) with their exact metrics (cached)."""
-    from plasmoforge.configs import filter_configs
+    from prisma.configs import filter_configs
 
     rng = np.random.default_rng(seed)
     ids = [c.idx for c in filter_configs(tops=["BSA"])]

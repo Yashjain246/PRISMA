@@ -444,7 +444,7 @@ def measure_batch(layers_n: np.ndarray, d: np.ndarray, n_h, n_d, n_prism: float 
 
 
 def measure(cfg, d_buffer: float, d_metal: float, d_bsa: float, n_h: float, n_d: float) -> dict:
-    """Exact metrics for one design given its :class:`plasmoforge.configs.Config` and thicknesses."""
+    """Exact metrics for one design given its :class:`prisma.configs.Config` and thicknesses."""
     from .configs import layer_indices, thicknesses
     from .materials import index
 

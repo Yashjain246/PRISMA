@@ -2,11 +2,11 @@
 import numpy as np
 import tensorflow as tf
 
-from plasmoforge.configs import all_configs
-from plasmoforge.sampler import design_arrays, sample_designs
-from plasmoforge.tmm_np import reflectance as R_np
-from plasmoforge.tmm_np import stack
-from plasmoforge.tmm_tf import reflectance as R_tf
+from prisma.configs import all_configs
+from prisma.sampler import design_arrays, sample_designs
+from prisma.tmm_np import reflectance as R_np
+from prisma.tmm_np import stack
+from prisma.tmm_tf import reflectance as R_tf
 
 N_PRISM = 1.51508
 

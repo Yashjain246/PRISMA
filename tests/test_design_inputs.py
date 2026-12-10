@@ -2,7 +2,7 @@
 no traceback). Found by scripts/stress_test.py (cases E1, E6-E9, E12-E16)."""
 import pytest
 
-from plasmoforge.design import parser, validate
+from prisma.design import parser, validate
 
 BASE = ["--preset", "blood_jurkat", "--S", "55", "--fwhm", "0.05"]
 
@@ -10,7 +10,7 @@ BASE = ["--preset", "blood_jurkat", "--S", "55", "--fwhm", "0.05"]
 def check(argv):
     a = parser().parse_args(argv)
     if a.preset:
-        from plasmoforge.materials import load_samples
+        from prisma.materials import load_samples
 
         s = load_samples()[a.preset]
         a.nh, a.nd = a.nh or s.n_healthy, a.nd or s.n_diseased
@@ -47,7 +47,7 @@ def test_case_insensitive_and_warnings():
 
 
 def test_unknown_preset():
-    from plasmoforge.design import main
+    from prisma.design import main
 
     with pytest.raises(SystemExit, match="unknown preset"):
         main(["--preset", "lung_a549", "--S", "55", "--fwhm", "0.05"])

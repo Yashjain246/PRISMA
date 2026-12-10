@@ -13,7 +13,7 @@ from .settings import physics
 
 
 def penalties(m: dict[str, tf.Tensor]) -> dict[str, tf.Tensor]:
-    """Per-design penalty terms (B,) from the output of :func:`plasmoforge.metrics_tf.evaluate_tf`."""
+    """Per-design penalty terms (B,) from the output of :func:`prisma.metrics_tf.evaluate_tf`."""
     v = physics()["validity"]
     relu = tf.nn.relu
     margin, tmax = v["theta_c_margin_deg"], v["theta_max_deg"]

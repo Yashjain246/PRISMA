@@ -6,7 +6,7 @@
 * multi-start gradient: 8 random starts x 200 Adam steps through the TF TMM, best by exact loss.
 
 Wall time per target = total wall time / 300 with the same 10-process parallelism for every method.
-Run: ``python -m plasmoforge.baselines [--methods nn,de,ms] [--n 300]``.
+Run: ``python -m prisma.baselines [--methods nn,de,ms] [--n 300]``.
 """
 from __future__ import annotations
 

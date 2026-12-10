@@ -4,13 +4,13 @@ For a run directory (``runs/<name>``) and a split (``val`` for model selection, 
 
 * NN-only: one forward pass per target, exact NumPy metrics of the proposed design;
 * NN + refine: targets that are not yet a success are refined with K Adam steps through the TF TMM
-  (``plasmoforge.refine.refine``), in chunks to bound memory;
+  (``prisma.refine.refine``), in chunks to bound memory;
 * tables: summary, per-configuration breakdown, failure reasons; a figure with error histograms.
 
 On the test split it also scores the 300 fixed baseline targets (``results/tables/test_targets.csv``),
 with wall time per target, for the comparison with the baselines.
 
-Run: ``python -m plasmoforge.evaluate --run runs/nn_base --split val [--refine-steps 100] [--jobs 10]``.
+Run: ``python -m prisma.evaluate --run runs/nn_base --split val [--refine-steps 100] [--jobs 10]``.
 """
 from __future__ import annotations
 

@@ -15,11 +15,11 @@ import pandas as pd
 from joblib import Parallel, delayed
 from scipy.optimize import differential_evolution
 
-from plasmoforge.configs import all_configs, mono_table
-from plasmoforge.data import bounds
-from plasmoforge.metrics_np import measure_batch
-from plasmoforge.sampler import design_arrays
-from plasmoforge.settings import TABLES
+from prisma.configs import all_configs, mono_table
+from prisma.data import bounds
+from prisma.metrics_np import measure_batch
+from prisma.sampler import design_arrays
+from prisma.settings import TABLES
 
 
 def polish(cfg, nh, nd, x_tool, seed=0):

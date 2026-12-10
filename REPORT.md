@@ -1,4 +1,6 @@
-# PlasmoForge — inverse design of long-range SPR biosensors
+# PRISMA: Plasmonic Resonance Inverse Sensor Modelling and Analysis
+
+*Inverse design of long-range SPR biosensors*
 
 Project: B.Tech minor project, Delhi Technological University (supervisor: Dr. Ajeet Kumar, Applied Physics).
 Every number below comes from a file in `results/` (named next to it).
@@ -38,8 +40,8 @@ and confirmed all reported numbers.
 ## 2. Method
 
 ### 2.1 Optics (TMM)
-Characteristic-matrix TMM for p-polarisation in NumPy (`src/plasmoforge/tmm_np.py`, reference)
-and TensorFlow (`src/plasmoforge/tmm_tf.py`, differentiable, element-wise 2×2 products, XLA-compiled), both in
+Characteristic-matrix TMM for p-polarisation in NumPy (`src/prisma/tmm_np.py`, reference)
+and TensorFlow (`src/prisma/tmm_tf.py`, differentiable, element-wise 2×2 products, XLA-compiled), both in
 float64/complex128. Branch rule for the normal wave-vector component: Im ≥ 0 (decaying), with Re > 0 when
 Im is at rounding level. Materials (`configs/materials.yaml`): BK7 1.51508 (Schott Sellmeier gives
 1.51509), Au 0.1838 + 3.4313i, Ag 0.0562 + 4.2776i, Cu 0.272 + 3.41i, MgF2 1.38, LiF 1.391, CYTOP 1.34,
@@ -50,7 +52,7 @@ values are taken from the SPR literature and manufacturer datasheets. Sample pre
 malaria-infected red blood cells.
 
 ### 2.2 Exact dip metrics
-`src/plasmoforge/metrics_np.py`: coarse scan from the sample's critical angle to 89.9° at 0.01°, the three
+`src/prisma/metrics_np.py`: coarse scan from the sample's critical angle to 89.9° at 0.01°, the three
 deepest local minima refined on 801-point medium and fine windows; θ_res and R_min from the parabolic
 vertex, FWHM from linear half-depth crossings, S = Δθ_res/Δn, FoM = S/FWHM. A dip is **valid** if
 θ_c + 0.05° < θ_res < 85°, R_min ≤ 0.1, no second dip deeper than half the main one, a defined FWHM,
@@ -61,21 +63,21 @@ Windows (which grid points matter) come from the exact routine and carry no grad
 variant (I) computes θ_res and R_min from the parabolic vertex and FWHM from inverse-quadratic
 interpolation of the half-depth crossings; variant (S) uses soft-min / sigmoid counting. Loss per target:
 |S − S_t|/S_t + |log(FWHM/FWHM_t)| + |R_min − R_min,t|, optionally plus feasibility penalties (dip too
-shallow, outside the angular range, second dip) (`src/plasmoforge/physics_loss.py`, `penalties.py`).
+shallow, outside the angular range, second dip) (`src/prisma/physics_loss.py`, `penalties.py`).
 
 ### 2.4 Data, network and training
 * **Dataset** (`docs/dataset.md`): random thicknesses within the bounds (buffer 500–2500 nm, metal
   15–50 nm, BSA 2–10 nm) and random sample indices (n_h 1.33–1.41, |Δn| 0.002–0.04, either sign);
   2,596,400 designs measured, 107,712 valid kept (4.2 % acceptance; most rejections: R_min > 0.1);
   split 80/10/10 per configuration (86,164 / 10,772 / 10,776).
-* **Network** (`src/plasmoforge/model.py`): MLP 4 × 256, SiLU; inputs = standardised S, log FWHM, R_min,
+* **Network** (`src/prisma/model.py`): MLP 4 × 256, SiLU; inputs = standardised S, log FWHM, R_min,
   n_h, n_d (+ θ_c, removed by ablation) and a 15-dim configuration code; 3 sigmoid outputs scaled to the
   thickness bounds (BSA output unused for 2D tops, whose thickness is layers × monolayer).
 * **Stage A**: supervised warm start on the dataset thicknesses (MSE, 40 epochs).
 * **Stage B**: training through the optics model (loss on the exact-physics metrics), Adam (lr 2·10⁻⁴, cosine decay, gradient clipping 1.0), batches of
   256, 24,576 fresh training rows per epoch, ≤ 12 epochs, early stopping on the exact success rate of
   2000 validation targets (patience 3).
-* **Refinement** (`src/plasmoforge/refine.py`): ≤ 100 Adam steps on sigmoid-parameterised thicknesses through
+* **Refinement** (`src/prisma/refine.py`): ≤ 100 Adam steps on sigmoid-parameterised thicknesses through
   the TF TMM (with penalties), keeping the best exact design (a success first), stopping at success.
 
 ### 2.5 Design choices
@@ -174,7 +176,7 @@ The earlier setup with penalties and θ_c (nn_base) scored 94.32 % / 99.81 % on 
 
 ### 4.5 Design tool
 
-`python -m plasmoforge.design ...` (README). End-to-end runs (`results/tables/e2e_design.csv`,
+`python -m prisma.design ...` (README). End-to-end runs (`results/tables/e2e_design.csv`,
 `results/designs/e2e/*`): all 10 presets with a typical target return 5 successful, diverse designs; the
 impossible target S = 150 deg/RIU returns the closest designs (S ≈ 57.7) with "limited by sensitivity";
 the rules query "S ≥ 55, R_min ≤ 0.1, minimise FWHM" for blood_jurkat returns LiF/Ag/BSA with FWHM 0.091°.

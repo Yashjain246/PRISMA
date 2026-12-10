@@ -1,5 +1,5 @@
 """Regression against a published long-range SPR experiment."""
-from plasmoforge.benchmark import run
+from prisma.benchmark import run
 
 
 def test_published_lrspr_experiment():

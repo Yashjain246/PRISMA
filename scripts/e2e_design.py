@@ -14,10 +14,10 @@ import sys
 import numpy as np
 import pandas as pd
 
-from plasmoforge.data import bounds, load_dataset
-from plasmoforge.design import main as design_main
-from plasmoforge.materials import load_samples
-from plasmoforge.settings import RESULTS, TABLES
+from prisma.data import bounds, load_dataset
+from prisma.design import main as design_main
+from prisma.materials import load_samples
+from prisma.settings import RESULTS, TABLES
 
 
 def sensible_target(z, nh, nd):

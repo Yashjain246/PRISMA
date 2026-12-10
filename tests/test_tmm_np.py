@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from plasmoforge.tmm_np import reflectance
+from prisma.tmm_np import reflectance
 
 tmm = pytest.importorskip("tmm")
 
@@ -90,11 +90,11 @@ def test_batched_equals_loop():
 
 
 def test_fast_path_equals_general():
-    import plasmoforge.tmm_np as T
+    import prisma.tmm_np as T
 
     rng = np.random.default_rng(4)
-    from plasmoforge.sampler import sample_designs
-    from plasmoforge.tmm_np import stack
+    from prisma.sampler import sample_designs
+    from prisma.tmm_np import stack
 
     D = sample_designs(rng, 300)
     nl, d = D.arrays()

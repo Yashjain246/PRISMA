@@ -1,6 +1,6 @@
 """Differentiable dip metrics on the fine grid.
 
-Window finder: the NumPy 3-stage zoom (:func:`plasmoforge.metrics_np.measure_batch`) run without
+Window finder: the NumPy 3-stage zoom (:func:`prisma.metrics_np.measure_batch`) run without
 gradient, so the fine windows are *identical* to the exact metrics' windows. It runs in parallel
 worker processes. Fine grids are constants for TensorFlow (no gradient through the window choice).
 

@@ -1,6 +1,6 @@
-"""Validity agreement between plasmoforge's exact metrics and the independent checker (scripts/indep_check.py).
+"""Validity agreement between prisma's exact metrics and the independent checker (scripts/indep_check.py).
 
-Random fresh designs (dataset sampler, new seed); 80 that plasmoforge calls valid and 80 that it rejects for a
+Random fresh designs (dataset sampler, new seed); 80 that prisma calls valid and 80 that it rejects for a
 reason the independent checker also tests (dip position, R_min, second dip, FWHM). Reports the confusion
 table. Run: ``python scripts/check_validity_agreement.py`` -> results/tables/validity_agreement.csv
 """
@@ -14,10 +14,10 @@ from joblib import Parallel, delayed
 sys.path.insert(0, str(Path(__file__).parent))
 import indep_check as ic  # noqa: E402
 
-from plasmoforge.configs import all_configs  # noqa: E402
-from plasmoforge.metrics_np import MODE_HOP, measure_batch  # noqa: E402
-from plasmoforge.sampler import design_arrays, sample_indices, sample_thicknesses  # noqa: E402
-from plasmoforge.settings import TABLES  # noqa: E402
+from prisma.configs import all_configs  # noqa: E402
+from prisma.metrics_np import MODE_HOP, measure_batch  # noqa: E402
+from prisma.sampler import design_arrays, sample_indices, sample_thicknesses  # noqa: E402
+from prisma.settings import TABLES  # noqa: E402
 
 rng = np.random.default_rng(777)
 n = 6000
@@ -36,5 +36,5 @@ df = pd.DataFrame(dict(config=names, tool_valid=valid[pick], indep_valid=[v["val
                        indep_why=[v["why"] for v in vs], d_buffer=d[pick, 0], d_metal=d[pick, 1], d_top=d[pick, 2],
                        n_h=nh[pick], n_d=nd[pick]))
 df.to_csv(TABLES / "validity_agreement.csv", index=False)
-print(pd.crosstab(df.tool_valid, df.indep_valid, rownames=["plasmoforge"], colnames=["independent"]))
+print(pd.crosstab(df.tool_valid, df.indep_valid, rownames=["prisma"], colnames=["independent"]))
 print(df[df.tool_valid != df.indep_valid].to_string())

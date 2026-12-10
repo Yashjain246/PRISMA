@@ -18,11 +18,11 @@ from joblib import Parallel, delayed
 sys.path.insert(0, str(Path(__file__).parent))
 import indep_check as ic  # noqa: E402
 
-from plasmoforge.configs import all_configs  # noqa: E402
-from plasmoforge.data import features, load_dataset  # noqa: E402
-from plasmoforge.design import MODEL_DIR, load_model  # noqa: E402
-from plasmoforge.sampler import design_arrays  # noqa: E402
-from plasmoforge.settings import TABLES, physics  # noqa: E402
+from prisma.configs import all_configs  # noqa: E402
+from prisma.data import features, load_dataset  # noqa: E402
+from prisma.design import MODEL_DIR, load_model  # noqa: E402
+from prisma.sampler import design_arrays  # noqa: E402
+from prisma.settings import TABLES, physics  # noqa: E402
 
 
 def main():

@@ -1,4 +1,4 @@
-# PlasmoForge
+# PRISMA: Plasmonic Resonance Inverse Sensor Modelling and Analysis
 
 Long-range SPR biosensors, designed backwards from the disease: inverse design of 3-layer
 prism-coupled long-range SPR (LRSPR) sensors
@@ -27,7 +27,7 @@ where consumer GPUs are slow). On macOS/Linux use `.venv/bin/python`.
 ## Web app (for demonstrations)
 
 ```
-.venv\Scripts\python.exe -m plasmoforge.webapp
+.venv\Scripts\python.exe -m prisma.webapp
 ```
 
 This starts a local server and opens http://127.0.0.1:8000 in the browser (`--port 8080` to change
@@ -46,7 +46,7 @@ of the app still works. Design queries are saved under `results/designs/ui/`.
 
 ## Notebooks (easiest way to run and demonstrate)
 
-Open `notebooks/00_start_here.ipynb` in VS Code, choose the kernel **PlasmoForge (.venv)** (or the `.venv`
+Open `notebooks/00_start_here.ipynb` in VS Code, choose the kernel **PRISMA (.venv)** (or the `.venv`
 Python) top right, and run cells with Shift + Enter. The notebooks are saved with their outputs.
 
 | Notebook | Contents |
@@ -62,15 +62,15 @@ Python) top right, and run cells with Shift + Enter. The notebooks are saved wit
 | `walkthrough` | compact end-to-end example |
 
 If the kernel is missing: `.venv\Scripts\python.exe -m pip install ipykernel nbformat nbconvert` and
-`.venv\Scripts\python.exe -m ipykernel install --sys-prefix --name plasmoforge --display-name "PlasmoForge (.venv)"`.
+`.venv\Scripts\python.exe -m ipykernel install --sys-prefix --name prisma --display-name "PRISMA (.venv)"`.
 Rebuild the notebooks from `scripts/make_notebooks.py`.
 
 ## Design tool
 
 ```
-.venv\Scripts\python.exe -m plasmoforge.design --preset adrenal_pc12 --S 55 --fwhm 0.05
-.venv\Scripts\python.exe -m plasmoforge.design --nh 1.381 --nd 1.395 --S 58 --fwhm 0.02 --rmin 0.05 --metals Ag,Au
-.venv\Scripts\python.exe -m plasmoforge.design --preset blood_jurkat --rule "S>=55" --rule "Rmin<=0.1" --objective min_fwhm
+.venv\Scripts\python.exe -m prisma.design --preset adrenal_pc12 --S 55 --fwhm 0.05
+.venv\Scripts\python.exe -m prisma.design --nh 1.381 --nd 1.395 --S 58 --fwhm 0.02 --rmin 0.05 --metals Ag,Au
+.venv\Scripts\python.exe -m prisma.design --preset blood_jurkat --rule "S>=55" --rule "Rmin<=0.1" --objective min_fwhm
 ```
 
 Options: `--buffers`, `--metals`, `--top`, `--layers` restrict materials; `--jobs` sets worker processes
@@ -86,14 +86,14 @@ plot) go to `results/designs/<timestamp>/`. Sample presets are in `configs/sampl
 .venv\Scripts\python.exe scripts/stress_test.py         # independent stress test (~1.5 h)
 ```
 
-Individual steps: `python -m plasmoforge.dataset`, `python -m plasmoforge.train`, `python -m plasmoforge.evaluate --run
-runs/nn_base --split test`, `python -m plasmoforge.baselines`, `python scripts/run_ablations.py`,
+Individual steps: `python -m prisma.dataset`, `python -m prisma.train`, `python -m prisma.evaluate --run
+runs/nn_base --split test`, `python -m prisma.baselines`, `python scripts/run_ablations.py`,
 `python scripts/final_designs.py`, `python scripts/report_figures.py`. All settings live in `configs/*.yaml`.
 
 ## Layout
 
 ```
-src/plasmoforge/     package (optics, metrics, data, model, training, refinement, baselines, design tool, webapp/)
+src/prisma/     package (optics, metrics, data, model, training, refinement, baselines, design tool, webapp/)
 configs/        materials, samples, physics settings, dataset and training settings (YAML)
 scripts/        pipeline scripts (dataset checks, evaluation, ablations, figures, run_all)
 tests/          pytest suite (TMM parity, physics checks, metric accuracy, gradients, penalties)

@@ -19,8 +19,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 
 def _measure(cfg, db, dm, dbsa, nh, nd, flag):
-    import plasmoforge.metrics_np as M
-    from plasmoforge.sampler import design_arrays
+    import prisma.metrics_np as M
+    from prisma.sampler import design_arrays
 
     M.DEDUP_CANDIDATES = flag
     nl, d = design_arrays(cfg, db, dm, dbsa)
@@ -35,9 +35,9 @@ def main():
     ap.add_argument("--indep", type=int, default=30)
     a = ap.parse_args()
     import indep_check as ic
-    from plasmoforge.configs import all_configs
-    from plasmoforge.sampler import sample_indices, sample_thicknesses
-    from plasmoforge.settings import TABLES
+    from prisma.configs import all_configs
+    from prisma.sampler import sample_indices, sample_thicknesses
+    from prisma.settings import TABLES
 
     rng = np.random.default_rng(424242)
     cfg = rng.integers(0, len(all_configs()), a.n)

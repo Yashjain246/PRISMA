@@ -9,12 +9,12 @@ import pandas as pd
 from joblib import Parallel, delayed
 from scipy.optimize import differential_evolution
 
-from plasmoforge.configs import by_name, mono_table
-from plasmoforge.data import bounds
-from plasmoforge.materials import load_samples
-from plasmoforge.metrics_np import measure_batch
-from plasmoforge.sampler import design_arrays
-from plasmoforge.settings import TABLES
+from prisma.configs import by_name, mono_table
+from prisma.data import bounds
+from prisma.materials import load_samples
+from prisma.metrics_np import measure_batch
+from prisma.sampler import design_arrays
+from prisma.settings import TABLES
 
 CASES = [("malaria_trophozoite", "MgF2/Ag/BSA"), ("malaria_trophozoite", "MgF2/Ag/WS2x1"),
          ("malaria_ring", "MgF2/Ag/BSA"), ("malaria_ring", "MgF2/Ag/WS2x1"),

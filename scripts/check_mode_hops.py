@@ -7,9 +7,9 @@ from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 
-from plasmoforge.metrics_np import find_dips
-from plasmoforge.sampler import design_arrays
-from plasmoforge.tmm_np import critical_angle_deg, stack
+from prisma.metrics_np import find_dips
+from prisma.sampler import design_arrays
+from prisma.tmm_np import critical_angle_deg, stack
 
 
 def mid_theta(cfg, db, dm, dbsa, nh, nd):

@@ -1,7 +1,7 @@
 """Regression against a published long-range SPR experiment (SF10 prism, 814 nm).
 
 SF10 prism (1.711), λ = 814 nm, water 1.328, CYTOP 1.336, Cr 3.186+3.47i (1 nm), Au 0.185+5.11i.
-Run: ``python -m plasmoforge.benchmark`` -> prints numbers, writes results/figures/benchmark_check.png and
+Run: ``python -m prisma.benchmark`` -> prints numbers, writes results/figures/benchmark_check.png and
 results/tables/benchmark_check.csv.
 """
 from __future__ import annotations

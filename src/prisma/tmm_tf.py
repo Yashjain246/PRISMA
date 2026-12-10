@@ -1,6 +1,6 @@
 """Differentiable TensorFlow TMM (p-polarisation), complex128 / float64 throughout.
 
-Same formula and square-root branch rule as :mod:`plasmoforge.tmm_np`. 2x2 matrix products are written
+Same formula and square-root branch rule as :mod:`prisma.tmm_np`. 2x2 matrix products are written
 element-wise. Not a Keras layer (Keras does not handle complex dtypes well); a plain ``tf.function``.
 
 Shapes: ``n`` (B, M) complex128 = [prism, layers..., sample]; ``d`` (B, M-2) float64 in nm;

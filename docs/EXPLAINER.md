@@ -1,4 +1,6 @@
-# PlasmoForge explained (for a beginner)
+# PRISMA explained (for a beginner)
+
+PRISMA stands for *Plasmonic Resonance Inverse Sensor Modelling and Analysis*.
 
 This document walks through the whole project in plain language: what problem it solves, what every
 module does, how to run the tool and how to read each figure. Numbers quoted here come from files in
@@ -44,7 +46,7 @@ The material choice is discrete: 4 buffers × 3 metals × (BSA or 6 2D materials
 **configurations**. The network is told the configuration (as a one-hot code) and only predicts
 thicknesses; the tool simply tries every allowed configuration and ranks the results.
 
-## 3. Module by module (`src/plasmoforge/`)
+## 3. Module by module (`src/prisma/`)
 
 | Module | What it does | Inputs → outputs | Why it exists |
 | --- | --- | --- | --- |
@@ -75,7 +77,7 @@ thicknesses; the tool simply tries every allowed configuration and ranks the res
 Setup once (see `README.md`), then from the project folder:
 
 ```
-.venv\Scripts\python.exe -m plasmoforge.design --preset adrenal_pc12 --S 55 --fwhm 0.05
+.venv\Scripts\python.exe -m prisma.design --preset adrenal_pc12 --S 55 --fwhm 0.05
 ```
 
 Useful options:

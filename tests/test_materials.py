@@ -1,7 +1,7 @@
 """Materials, BK7 Sellmeier, sample presets."""
 import numpy as np
 
-from plasmoforge.materials import bk7_sellmeier, load_materials, load_samples
+from prisma.materials import bk7_sellmeier, load_materials, load_samples
 
 
 def test_all_materials_load():

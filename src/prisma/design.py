@@ -1,10 +1,10 @@
-"""PlasmoForge design tool.
+"""PRISMA design tool.
 
 Target mode:
-    python -m plasmoforge.design --S 58 --fwhm 0.02 --nh 1.381 --nd 1.395 [--rmin 0.05]
+    python -m prisma.design --S 58 --fwhm 0.02 --nh 1.381 --nd 1.395 [--rmin 0.05]
                             [--metals Ag,Au] [--buffers MgF2] [--top BSA,WS2] [--preset adrenal_pc12]
 Rules mode:
-    python -m plasmoforge.design --preset blood_jurkat --rule "S>=55" --rule "Rmin<=0.1" --objective min_fwhm
+    python -m prisma.design --preset blood_jurkat --rule "S>=55" --rule "Rmin<=0.1" --objective min_fwhm
 
 Pipeline: filter allowed configs -> NN proposal for every config -> exact grading -> refine the best 20
 -> rank by normalised target error (tie-break FoM) -> top 5 with distinct material combinations ->
@@ -541,7 +541,7 @@ def _run(args) -> dict:
 
 def markdown(rep) -> str:
     q = rep["query"]
-    lines = [f"# PlasmoForge designs", "",
+    lines = [f"# PRISMA designs", "",
              f"Query: n_h = {q['n_h']}, n_d = {q['n_d']}" + (f" (preset {q['preset']})" if q["preset"] else ""),
              (f"Targets: S = {q['S']} deg/RIU, FWHM = {q['fwhm']} deg, R_min = {q['rmin']}" if not q["rules"]
               else f"Rules: {', '.join(q['rules'])}; objective {q['objective']}"),

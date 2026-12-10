@@ -9,10 +9,10 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from plasmoforge.configs import all_configs
-from plasmoforge.data import load_dataset
-from plasmoforge.plotting import BUFFER_COLOR, INK2, SEQ, TOP_COLOR, plt, save, setup
-from plasmoforge.settings import DATA, FIGURES, TABLES
+from prisma.configs import all_configs
+from prisma.data import load_dataset
+from prisma.plotting import BUFFER_COLOR, INK2, SEQ, TOP_COLOR, plt, save, setup
+from prisma.settings import DATA, FIGURES, TABLES
 
 
 def main():

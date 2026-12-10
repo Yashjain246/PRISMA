@@ -20,15 +20,15 @@ import time
 import numpy as np
 import pandas as pd
 
-from plasmoforge.configs import all_configs, onehot_matrix
-from plasmoforge.data import CONT, continuous_inputs
-from plasmoforge.design import load_model, rules_refine
-from plasmoforge.materials import load_samples
-from plasmoforge.model import unit_to_thickness
-from plasmoforge.plotting import SEQ, SERIES, plt, save, setup
-from plasmoforge.sampler import design_arrays
-from plasmoforge.settings import FIGURES, TABLES
-from plasmoforge.tmm_np import critical_angle_deg, reflectance, stack
+from prisma.configs import all_configs, onehot_matrix
+from prisma.data import CONT, continuous_inputs
+from prisma.design import load_model, rules_refine
+from prisma.materials import load_samples
+from prisma.model import unit_to_thickness
+from prisma.plotting import SEQ, SERIES, plt, save, setup
+from prisma.sampler import design_arrays
+from prisma.settings import FIGURES, TABLES
+from prisma.tmm_np import critical_angle_deg, reflectance, stack
 
 FAMILIES = {
     "A": ("MgF2", "Ag", ["BSA", "WS2", "WSe2", "graphene"]),

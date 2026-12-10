@@ -5,7 +5,7 @@ Stage B: training through the optics: NN -> thicknesses -> windows (NumPy) -> TF
 metrics -> loss (+ penalties); Adam with cosine decay, global-norm clipping 1.0; early stopping on the
 validation success rate measured with exact NumPy metrics on a fixed subset.
 
-Run: ``python -m plasmoforge.train --config configs/train.yaml [--out runs/<name>] [--smoke]``.
+Run: ``python -m prisma.train --config configs/train.yaml [--out runs/<name>] [--smoke]``.
 All settings live in the YAML; command-line ``--set key=value`` overrides single entries.
 """
 from __future__ import annotations

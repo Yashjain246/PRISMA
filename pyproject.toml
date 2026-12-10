@@ -3,9 +3,9 @@ requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "plasmoforge"
+name = "prisma"
 version = "0.1.0"
-description = "Inverse design of prism-coupled long-range SPR biosensors"
+description = "PRISMA (Plasmonic Resonance Inverse Sensor Modelling and Analysis): inverse design of prism-coupled long-range SPR biosensors"
 requires-python = ">=3.10"
 
 [tool.setuptools.packages.find]

@@ -1,6 +1,6 @@
 """Build the Jupyter notebooks in notebooks/ (run: ``python scripts/make_notebooks.py``).
 
-The notebooks call the package code in src/plasmoforge/ (which stays as .py files, because every module imports
+The notebooks call the package code in src/prisma/ (which stays as .py files, because every module imports
 the others); they are the easy, cell-by-cell way to run and demonstrate the project.
 """
 from __future__ import annotations
@@ -23,7 +23,7 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 from IPython.display import Image, Markdown, display
-from plasmoforge.settings import ROOT, FIGURES, TABLES, DATA, RESULTS
+from prisma.settings import ROOT, FIGURES, TABLES, DATA, RESULTS
 
 os.chdir(ROOT)
 pd.set_option("display.width", 200)
@@ -59,7 +59,7 @@ def code(s):
 def write(name, cells):
     nb = nbf.v4.new_notebook()
     nb.cells = cells
-    nb.metadata["kernelspec"] = {"name": "plasmoforge", "display_name": "PlasmoForge (.venv)", "language": "python"}
+    nb.metadata["kernelspec"] = {"name": "prisma", "display_name": "PRISMA (.venv)", "language": "python"}
     nb.metadata["language_info"] = {"name": "python"}
     nbf.write(nb, NB / name)
     print("wrote", NB / name)
@@ -69,7 +69,7 @@ def write(name, cells):
 def nb00():
     write("00_start_here.ipynb", [
         md("""
-# PlasmoForge — start here
+# PRISMA — start here
 
 Long-range SPR biosensors, designed backwards from the disease: inverse design of prism-coupled
 long-range SPR (LRSPR) sensors.
@@ -93,29 +93,29 @@ long-range SPR (LRSPR) sensors.
 | `07_independent_verification` | results re-checked with an independent optics package; stress test | ~1 min |
 | `walkthrough` | the compact end-to-end example | ~1 min |
 
-The source code lives in `src/plasmoforge/` (Python modules the notebooks import); results in `results/`.
+The source code lives in `src/prisma/` (Python modules the notebooks import); results in `results/`.
 """),
         code(SETUP),
-        code('''import platform, tensorflow as tf, plasmoforge
+        code('''import platform, tensorflow as tf, prisma
 print("Python    ", platform.python_version())
 print("TensorFlow", tf.__version__, "(CPU)")
 print("NumPy     ", np.__version__)
-print("plasmoforge package loaded from", os.path.dirname(plasmoforge.__file__))'''),
+print("prisma package loaded from", os.path.dirname(prisma.__file__))'''),
         md("""
 ## Project map
 
 | Folder / file | Contents |
 |---|---|
 | `configs/` | all settings: materials, disease presets, physics rules, dataset and training settings (YAML) |
-| `src/plasmoforge/` | the code: optics (`tmm_np.py`, `tmm_tf.py`), dip metrics (`metrics_np.py`, `metrics_tf.py`), dataset, network (`model.py`), training (`train.py`), refinement, baselines, evaluation, design tool (`design.py`) |
+| `src/prisma/` | the code: optics (`tmm_np.py`, `tmm_tf.py`), dip metrics (`metrics_np.py`, `metrics_tf.py`), dataset, network (`model.py`), training (`train.py`), refinement, baselines, evaluation, design tool (`design.py`) |
 | `scripts/` | jobs that produce results and figures (`run_all.py` regenerates everything) |
 | `tests/` | automated tests (physics correctness, gradients, metrics) |
 | `results/figures`, `results/tables` | every figure and table used in the report |
 | `results/model/` | the final trained network |
 | `REPORT.md` | the full technical report; `docs/EXPLAINER.md` the plain-language guide |
 """),
-        code('''from plasmoforge.configs import all_configs
-from plasmoforge.materials import load_materials, load_samples
+        code('''from prisma.configs import all_configs
+from prisma.materials import load_materials, load_samples
 
 cfgs = all_configs()
 print(len(cfgs), "sensor configurations (buffer x metal x top layer)")
@@ -141,11 +141,11 @@ refractive index of the sample, so a healthy → diseased change moves the dip.
 Stack: **BK7 prism / buffer / metal / top layer / sample**.
 """),
         code(SETUP),
-        code('''from plasmoforge.configs import by_name
-from plasmoforge.materials import load_materials, load_samples, bk7_sellmeier
-from plasmoforge.metrics_np import measure
-from plasmoforge.sampler import design_arrays
-from plasmoforge.tmm_np import critical_angle_deg, reflectance, stack
+        code('''from prisma.configs import by_name
+from prisma.materials import load_materials, load_samples, bk7_sellmeier
+from prisma.metrics_np import measure
+from prisma.sampler import design_arrays
+from prisma.tmm_np import critical_angle_deg, reflectance, stack
 
 N_PRISM = 1.51508
 mats = load_materials()
@@ -204,7 +204,7 @@ display(sb.pivot_table(index=["n_sample", "metal"], columns="buffer", values="fw
 
 Same code, the experiment's materials (SF10 prism, CYTOP, Cr, Au, water, 814 nm).
 """),
-        code('''from plasmoforge.benchmark import run as benchmark
+        code('''from prisma.benchmark import run as benchmark
 res = benchmark(save=False)
 display(pd.read_csv(TABLES / "benchmark_check.csv"))
 fig("benchmark_check.png", 650)'''),
@@ -241,11 +241,11 @@ fig("dataset_S_vs_FWHM.png")
 fig("dataset_distributions.png")'''),
         md("""
 ## Optional: generate a small dataset yourself (6 configurations, ~10 s)
-The full dataset took hours (`python -m plasmoforge.dataset --jobs 10`).
+The full dataset took hours (`python -m prisma.dataset --jobs 10`).
 """),
         code('''RUN_SMALL_DATASET = False
 if RUN_SMALL_DATASET:
-    run_cmd("-m", "plasmoforge.dataset", "--small", "--out", "nb_small", "--jobs", "4")'''),
+    run_cmd("-m", "prisma.dataset", "--small", "--out", "nb_small", "--jobs", "4")'''),
     ])
 
 
@@ -264,7 +264,7 @@ def nb03():
 """),
         code(SETUP),
         code('''import yaml
-from plasmoforge.design import load_model
+from prisma.design import load_model
 model, norm, heads = load_model()
 model.summary()
 cfg = yaml.safe_load((RESULTS / "model" / "config.yaml").read_text())
@@ -282,13 +282,13 @@ plt.tight_layout(); plt.show()'''),
         code('fig("report_training_curves.png")'),
         md("""
 ## Optional: a 1-minute smoke training run
-Full training: `python -m plasmoforge.train --config configs/train_final.yaml` (about 75 minutes).
+Full training: `python -m prisma.train --config configs/train_final.yaml` (about 75 minutes).
 """),
         code('''RUN_SMOKE_TRAINING = False
 if RUN_SMOKE_TRAINING:
     if not (DATA / "smoke_all.npz").exists():
-        run_cmd("-m", "plasmoforge.dataset", "--small", "--out", "smoke_all", "--jobs", "4")
-    run_cmd("-m", "plasmoforge.train", "--smoke", "--dataset", "smoke_all", "--out", "runs/nb_smoke", "--set", "n_jobs=4")'''),
+        run_cmd("-m", "prisma.dataset", "--small", "--out", "smoke_all", "--jobs", "4")
+    run_cmd("-m", "prisma.train", "--smoke", "--dataset", "smoke_all", "--out", "runs/nb_smoke", "--set", "n_jobs=4")'''),
     ])
 
 
@@ -323,12 +323,12 @@ fig("report_ablations.png")'''),
 ## Live check: re-evaluate the network on 500 random test targets now
 Network proposal → exact physics → success. Takes about 20–40 seconds.
 """),
-        code('''from plasmoforge.data import features, load_dataset, load_splits, targets
-from plasmoforge.design import load_model
-from plasmoforge.metrics_np import measure_batch
-from plasmoforge.sampler import design_arrays
-from plasmoforge.settings import physics
-from plasmoforge.success import success
+        code('''from prisma.data import features, load_dataset, load_splits, targets
+from prisma.design import load_model
+from prisma.metrics_np import measure_batch
+from prisma.sampler import design_arrays
+from prisma.settings import physics
+from prisma.success import success
 
 data, sp = load_dataset(), load_splits()
 model, norm, heads = load_model()
@@ -361,7 +361,7 @@ never above 0.1), and the healthy/diseased refractive indices (or a disease pres
 Each query takes about 6–15 seconds (the first one longer: the optics functions are compiled once). Outputs are saved under `results/designs/notebook/<name>/`.
 """),
         code(SETUP),
-        code('''from plasmoforge.design import main as design_tool
+        code('''from prisma.design import main as design_tool
 
 def ask(name, *args, jobs=6, plots=2):
     """Run one design query, show the ranked designs and the R(theta) curves of the best ones."""

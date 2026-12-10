@@ -1,8 +1,8 @@
 """Configuration enumerator."""
 import numpy as np
 
-from plasmoforge.configs import all_configs, by_name, filter_configs, onehot_matrix, thicknesses
-from plasmoforge.materials import load_materials
+from prisma.configs import all_configs, by_name, filter_configs, onehot_matrix, thicknesses
+from prisma.materials import load_materials
 
 
 def test_count_and_unique():

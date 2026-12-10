@@ -1,6 +1,6 @@
-"""PlasmoForge local web app: a FastAPI server around the design tool and the exact physics.
+"""PRISMA local web app: a FastAPI server around the design tool and the exact physics.
 
-Run: ``python -m plasmoforge.webapp`` (opens http://127.0.0.1:8000). Everything runs locally on the CPU; the
+Run: ``python -m prisma.webapp`` (opens http://127.0.0.1:8000). Everything runs locally on the CPU; the
 front end (static/) has no external dependencies, so the app works offline.
 
 Endpoints
@@ -54,7 +54,7 @@ LABELS = {
     "water_like_generic": ("Water-like sample", "Generic test case", "Reference"),
 }
 
-app = FastAPI(title="PlasmoForge")
+app = FastAPI(title="PRISMA: Plasmonic Resonance Inverse Sensor Modelling and Analysis")
 
 
 # ----------------------------------------------------------------------------------------- helpers
@@ -147,7 +147,7 @@ def _warm_up():
     import shutil
     import tempfile
 
-    tmp = tempfile.mkdtemp(prefix="plasmoforge_warmup_")
+    tmp = tempfile.mkdtemp(prefix="prisma_warmup_")
     try:
         from ..design import parser, run
         with contextlib.redirect_stdout(io.StringIO()):

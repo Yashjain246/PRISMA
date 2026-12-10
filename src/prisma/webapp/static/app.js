@@ -1,4 +1,4 @@
-/* PlasmoForge web interface — vanilla JS, no external libraries (works offline). */
+/* PRISMA web interface — vanilla JS, no external libraries (works offline). */
 "use strict";
 
 // =====================================================================================  utilities
@@ -836,7 +836,7 @@ $$(".tab").forEach((t) => t.addEventListener("click", () => showView(t.dataset.v
   try {
     S.meta = await api("/api/meta");
   } catch (e) {
-    toast("Cannot reach the PlasmoForge server: " + e.message);
+    toast("Cannot reach the PRISMA server: " + e.message);
     return;
   }
   initDesign();

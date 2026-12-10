@@ -22,7 +22,7 @@ ENV = dict(os.environ, PYTHONUTF8="1", TF_CPP_MIN_LOG_LEVEL="2")
 
 SELECT = """
 import shutil, pandas as pd
-from plasmoforge.settings import DATA, RESULTS, ROOT, TABLES
+from prisma.settings import DATA, RESULTS, ROOT, TABLES
 sc = {s: pd.read_csv(TABLES / f"nn_val_nn_final_seed{s}.csv").set_index("method").loc["nn_refine_K100", "success"]
       + 1e-3 * pd.read_csv(TABLES / f"nn_val_nn_final_seed{s}.csv").set_index("method").loc["nn_only", "success"]
       for s in (0, 1)}
@@ -54,36 +54,36 @@ if __name__ == "__main__":
     j = str(a.jobs)
     ds = "smoke_all" if a.small else "dataset"
     step("tests", ["-m", "pytest", "-q", "-m", "not slow"])
-    step("published LRSPR benchmark", ["-m", "plasmoforge.benchmark"])
-    step("physics screens", ["-m", "plasmoforge.screens"])
+    step("published LRSPR benchmark", ["-m", "prisma.benchmark"])
+    step("physics screens", ["-m", "prisma.screens"])
     if a.small:
         # fresh small dataset every time: stale checkpoints/splits/normalizer would not match the new data
-        from plasmoforge.settings import DATA
+        from prisma.settings import DATA
         shutil.rmtree(DATA / f"{ds}_parts", ignore_errors=True)
         for suffix in ("_splits.npz", "_norm.json"):
             (DATA / f"{ds}{suffix}").unlink(missing_ok=True)
-        step("dataset (small)", ["-m", "plasmoforge.dataset", "--small", "--out", ds, "--jobs", j])
-        step("training (smoke)", ["-m", "plasmoforge.train", "--smoke", "--dataset", ds, "--out", "runs/smoke_all",
+        step("dataset (small)", ["-m", "prisma.dataset", "--small", "--out", ds, "--jobs", j])
+        step("training (smoke)", ["-m", "prisma.train", "--smoke", "--dataset", ds, "--out", "runs/smoke_all",
                                   "--set", f"n_jobs={j}"])
         print("\nsmall run finished: functional check only (results/ is not overwritten by smoke outputs)")
         raise SystemExit(0)
-    step("dataset", ["-m", "plasmoforge.dataset", "--jobs", j])
-    step("splits", ["-c", "from plasmoforge.data import load_dataset, make_splits; make_splits(load_dataset())"])
+    step("dataset", ["-m", "prisma.dataset", "--jobs", j])
+    step("splits", ["-c", "from prisma.data import load_dataset, make_splits; make_splits(load_dataset())"])
     step("dataset exploration", ["scripts/explore_dataset.py"])
     step("metric variants", ["scripts/eval_metric_variants.py"])
-    step("baselines", ["-m", "plasmoforge.baselines", "--jobs", j])
-    step("training (initial setup)", ["-m", "plasmoforge.train", "--out", "runs/nn_base", "--set", f"n_jobs={j}"])
-    step("evaluation (val)", ["-m", "plasmoforge.evaluate", "--run", "runs/nn_base", "--split", "val", "--jobs", j])
+    step("baselines", ["-m", "prisma.baselines", "--jobs", j])
+    step("training (initial setup)", ["-m", "prisma.train", "--out", "runs/nn_base", "--set", f"n_jobs={j}"])
+    step("evaluation (val)", ["-m", "prisma.evaluate", "--run", "runs/nn_base", "--split", "val", "--jobs", j])
     step("ablations", ["scripts/run_ablations.py", "--jobs", j, "--only", "ablations"])
     for seed in (0, 1):  # final setup chosen by the ablations (configs/train_final.yaml)
-        step(f"final training seed {seed}", ["-m", "plasmoforge.train", "--config", "configs/train_final.yaml",
+        step(f"final training seed {seed}", ["-m", "prisma.train", "--config", "configs/train_final.yaml",
                                               "--out", f"runs/nn_final_seed{seed}", "--set", f"n_jobs={j}",
                                               "--set", f"seed={seed}"])
-        step(f"evaluation (val) seed {seed}", ["-m", "plasmoforge.evaluate", "--run", f"runs/nn_final_seed{seed}",
+        step(f"evaluation (val) seed {seed}", ["-m", "prisma.evaluate", "--run", f"runs/nn_final_seed{seed}",
                                                 "--split", "val", "--jobs", j])
     step("select final model by validation", ["-c", SELECT])
     best = (ROOT / "results" / "model" / "run.txt").read_text().strip()
-    step("evaluation (test)", ["-m", "plasmoforge.evaluate", "--run", best, "--split", "test", "--jobs", j])
+    step("evaluation (test)", ["-m", "prisma.evaluate", "--run", best, "--split", "test", "--jobs", j])
     step("design tool end-to-end", ["scripts/e2e_design.py", "--jobs", j])
     step("final designs (tool)", ["scripts/final_designs.py", "--jobs", j])
     step("FoM map DE cross-check", ["scripts/check_fom_optimum.py", "--jobs", j])

@@ -4,7 +4,7 @@ For each configuration: sample designs (random sampler), measure with exact NumP
 ones (R_min ≤ 0.1, single dominant dip, ...). Quota ~400 valid per configuration, at most 20× quota
 attempts. Acceptance per configuration is recorded.
 
-Run: ``python -m plasmoforge.dataset [--quota 400] [--small]`` (writes data/dataset.npz, data/acceptance.csv,
+Run: ``python -m prisma.dataset [--quota 400] [--small]`` (writes data/dataset.npz, data/acceptance.csv,
 data/splits.npz; log to stdout).
 """
 from __future__ import annotations

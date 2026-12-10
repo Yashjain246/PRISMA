@@ -1,14 +1,14 @@
 """One-off migration: drop mode-hop rows from a dataset generated before the
 continuity check existed. Run scripts/check_mode_hops.py first (it saves the mid-index dip angles).
 
-New datasets do not need this: plasmoforge.metrics_np.measure_batch applies the same rule.
+New datasets do not need this: prisma.metrics_np.measure_batch applies the same rule.
 """
 import shutil
 
 import numpy as np
 import pandas as pd
 
-from plasmoforge.settings import DATA, physics
+from prisma.settings import DATA, physics
 
 if __name__ == "__main__":
     cmax = physics()["validity"]["continuity_max"]
