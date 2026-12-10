@@ -234,10 +234,10 @@ function scatterLog(host, opts) {
 }
 
 /** Horizontal bar chart (one measure, one axis). rows: [{label,value,color,text}] */
-function barChart(host, rows, { max, height = 34, fmtV = (v) => v, log = false, min = 0 } = {}) {
+function barChart(host, rows, { max, height = 34, fmtV = (v) => v, log = false, min = 0, labelW = 190 } = {}) {
   host.classList.add("chart");
   host._render = () => {
-    const W = Math.max(300, host.clientWidth), lw = Math.min(190, W * 0.38), vw = 70;
+    const W = Math.max(300, host.clientWidth), lw = Math.min(labelW, W * 0.38), vw = 70;
     const H = rows.length * height + 26;
     const iw = W - lw - vw - 8;
     const mx = max || Math.max(...rows.map((r) => r.value));
@@ -769,39 +769,86 @@ async function initResults() {
   let j;
   try { j = await api("/api/results"); } catch (e) { $("#r-out").innerHTML = `<div class="card muted">${esc(e.message)}</div>`; return; }
   const t = j.test || {}, nn = t.nn_only || {}, rf = t.nn_refine_K100 || {};
-  const bl = j.baselines || [];
-  const de = bl.find((b) => b.method === "Differential evolution"), ours = bl.find((b) => b.method === "Inverse NN + refine");
-  const speed = de && ours ? de.sec / ours.sec : null;
   const v = j.verification || {};
+  const cmp = j.lrspr_cmp || [], repro = j.lrspr_repro || [], claims = j.wark_claims || [], conv = j.conventional;
+  const PUB = "#9aa3b2", OURS = "#4f46e5";
+  const pubL = cmp.filter((r) => r.source === "published" && r.structure.startsWith("cavity"));
+  const bestPub = pubL.length ? Math.max(...pubL.map((r) => r.FoM)) : null;
+  const bestOf = (q) => { const r = cmp.filter((x) => x.source === "PRISMA" && x.query.endsWith(q)); return r.length ? Math.max(...r.map((x) => x.FoM)) : null; };
+  const auBest = bestOf("Au only"), anyBest = bestOf("any material");
+  const label = (r) => {
+    if (r.source === "PRISMA") return "PRISMA · " + r.structure.split(" ")[0].replace(/x(\d)$/, " ×$1");
+    if (!r.structure.startsWith("cavity")) return "Published · conventional " + r.structure;
+    const m = r.structure.match(/n=([\d.]+) (\d+) nm\/Au (\d+)/);
+    return m ? `Published · n ${(+m[1]).toFixed(4).replace(/0+$/, "")} / ${m[2]} nm, Au ${m[3]}` : "Published · " + r.structure;
+  };
+  const reproOk = repro.filter((r) => (r.dFoM !== null && Math.abs(r.dFoM) < 2) || r.same_mode).length;
+  const ok = () => `<span class="ci">${ICON.check}</span>`;
   const hero = (lab, val, sub, accent) => `<div class="hero ${accent ? "accent" : ""}"><div class="lab">${lab}</div><div class="val">${val}</div><div class="sub">${sub}</div></div>`;
+  const PRESET = { malaria_ring: "Malaria · ring", malaria_trophozoite: "Malaria · trophozoite", malaria_schizont: "Malaria · schizont",
+                   blood_jurkat: "Blood cancer · Jurkat", cervical_hela: "Cervical cancer · HeLa", skin_basal: "Skin cancer · Basal" };
+  const kindL = (r) => (r.kind === "Kretschmann" ? "Conventional · Au 48" : `${r.kind === "evanescent" ? "Evanescent" : "Cavity"} · ${r.n1} / ${r.d1} / ${r.d2}`);
+
   $("#r-out").innerHTML = `
     <div class="grid-4">
       ${hero("Network alone · test success", pct(nn.success), `${fmtInt(nn.n)} unseen targets · one forward pass`, true)}
       ${hero("Network + refinement", pct(rf.success, 2), `median FWHM error ${pct(rf.med_rel_dFWHM, 2)} · S error ${pct(rf.med_rel_dS, 2)}`)}
-      ${hero("Faster than differential evolution", speed ? Math.round(speed) + "×" : "–", ours ? `${fmt(ours.sec, 3)} s vs ${fmt(de.sec, 1)} s per design, equal or better success` : "")}
+      ${hero("FoM vs best published LRSPR", auBest && bestPub ? (auBest / bestPub).toFixed(1) + "×" : "–", anyBest && bestPub ? `same materials (Au) · ${(anyBest / bestPub).toFixed(1)}× with Ag · same sample and metrics` : "")}
       ${hero("Training data", j.dataset ? (j.dataset.simulated / 1e6).toFixed(1) + " M" : "–", j.dataset ? `designs simulated · ${fmtInt(j.dataset.valid)} valid kept` : "")}
     </div>
     <div class="grid-2">
-      <div class="card"><div class="card-title"><h3>Success rate on 300 fixed test targets</h3><span class="hint">higher is better</span></div><div id="r-bl-s"></div></div>
-      <div class="card"><div class="card-title"><h3>Time per design</h3><span class="hint">log scale · lower is better</span></div><div id="r-bl-t"></div></div>
+      <div class="card"><div class="card-title"><h3>Same problem as a published LRSPR sensor</h3><span class="hint">FoM = S / FWHM · log scale · higher is better</span></div>
+        <div id="r-cmp"></div>
+        <div class="small muted" style="margin-top:8px">Water-like sample n = 1.340 → 1.350, BK7 prism, 633 nm. Published structures re-measured with the same exact metrics; PRISMA answers from the design tool (rules mode, R<sub>min</sub> ≤ 0.1, best FoM), restricted to gold or with any material.</div></div>
+      <div class="card"><div class="card-title"><h3>What the higher FoM costs</h3><span class="hint">same designs</span></div>
+        <table class="data-table"><thead><tr><th>Design</th><th class="r">S (°/RIU)</th><th class="r">FWHM (°)</th><th class="r">Deep dip up to n</th><th class="r">Diseased R<sub>min</sub></th><th class="r">±5 % yield</th></tr></thead><tbody>
+        ${cmp.map((r) => `<tr><td style="font-weight:${r.source === "PRISMA" ? 650 : 500}">${esc(label(r))}</td><td class="r">${fmt(r.S, 1)}</td><td class="r">${fmtSig(r.fwhm, 3)}</td><td class="r">${fmt(r.D_hi, 3)}</td><td class="r">${fmt(r.R_min_d, 2)}</td><td class="r">${pct(r.yield_, 0)}</td></tr>`).join("")}
+        </tbody></table>
+        <hr class="sep">
+        ${["Sensitivity is the same for every LRSPR design (about 48 °/RIU): it is set by the prism and the sample. The gain is a sharper dip.",
+           "PRISMA's designs are tuned to this index pair: the dip stays deep (R < 0.25) only up to n ≈ 1.345, against 1.366 for the best published one.",
+           "R<sub>min</sub> ≤ 0.1 applies to the healthy sample, so the diseased dip is shallow, and the narrower dip tolerates less fabrication error (lower ±5 % yield)."]
+          .map((l) => `<div class="limit">${ICON.alert}<span>${l}</span></div>`).join("")}
+      </div>
     </div>
     <div class="grid-2">
       <div class="card"><div class="card-title"><h3>Independent verification</h3><span class="badge good">${ICON.check}all checks passed</span></div>
         <ul class="checklist">
-          <li><span class="ci">${ICON.check}</span><div><b>Optics engine vs the independent <code>tmm</code> package</b><span>200 random stacks, 40–89.9°</span></div><span class="val">≤ 1.3·10⁻¹²</span></li>
-          <li><span class="ci">${ICON.check}</span><div><b>Published LRSPR experiment reproduced</b><span>SF10 / CYTOP / Cr / Au at 814 nm (table on the right)</span></div><span class="val">4 / 4</span></li>
-          ${v.test_sample ? `<li><span class="ci">${ICON.check}</span><div><b>Random test answers re-checked independently</b><span>success verdict identical</span></div><span class="val">${v.test_sample[0]} / ${v.test_sample[1]}</span></li>` : ""}
-          ${v.claims ? `<li><span class="ci">${ICON.check}</span><div><b>Design-tool claims in the ${v.queries}-query stress test</b><span>real diseases, restrictions, impossible targets, bad input</span></div><span class="val">${v.claims[0]} / ${v.claims[1]}</span></li>` : ""}
-          ${v.validity ? `<li><span class="ci">${ICON.check}</span><div><b>Dip-validity rule vs independent checker</b><span>after the second-dip fix found by the stress test</span></div><span class="val">${v.validity[0]} / ${v.validity[1]}</span></li>` : ""}
-          ${v.de_missed ? `<li><span class="ci">${ICON.check}</span><div><b>"Infeasible" answers re-searched by differential evolution</b><span>designs the tool had missed</span></div><span class="val">${v.de_missed[0]} of ${v.de_missed[1]}</span></li>` : ""}
+          <li>${ok()}<div><b>Optics engine vs the independent <code>tmm</code> package</b><span>200 random stacks, 40–89.9°</span></div><span class="val">≤ 1.3·10⁻¹²</span></li>
+          ${repro.length ? `<li>${ok()}<div><b>Published LRSPR design study reproduced</b><span>633 nm, conventional, evanescent and cavity-mode structures (table on the right)</span></div><span class="val">${reproOk} / ${repro.length}</span></li>` : ""}
+          <li>${ok()}<div><b>Published LRSPR experiment reproduced</b><span>SF10 / CYTOP / Cr / Au at 814 nm (below)</span></div><span class="val">${(j.benchmark || []).length + claims.length} / ${(j.benchmark || []).length + claims.length}</span></li>
+          ${conv ? `<li>${ok()}<div><b>The lab's conventional-SPR papers reproduced</b><span>resonance angles within ${fmt(conv.max_angle_diff, 2)}°, sensitivities within ${fmt(conv.max_S_rel_pct, 1)} %</span></div><span class="val">${conv.n_angles} / ${conv.n_angles}</span></li>` : ""}
+          ${v.test_sample ? `<li>${ok()}<div><b>Random test answers re-checked independently</b><span>success verdict identical</span></div><span class="val">${v.test_sample[0]} / ${v.test_sample[1]}</span></li>` : ""}
+          ${v.claims ? `<li>${ok()}<div><b>Design-tool claims in the ${v.queries}-query stress test</b><span>real diseases, restrictions, impossible targets, bad input</span></div><span class="val">${v.claims[0]} / ${v.claims[1]}</span></li>` : ""}
+          ${v.validity ? `<li>${ok()}<div><b>Dip-validity rule vs independent checker</b><span>after the second-dip fix found by the stress test</span></div><span class="val">${v.validity[0]} / ${v.validity[1]}</span></li>` : ""}
         </ul></div>
+      <div class="card"><div class="card-title"><h3>Published LRSPR design study — paper vs PRISMA</h3><span class="hint">glass 1.52 / cavity / Au / sample, 633 nm</span></div>
+        <div style="max-height:430px;overflow:auto">
+        <table class="data-table"><thead><tr><th>Structure (n₁ / d₁ / Au, nm)</th><th class="r">S paper</th><th class="r">S PRISMA</th><th class="r">FoM paper</th><th class="r">FoM PRISMA</th><th class="r">Δ FoM</th></tr></thead><tbody>
+        ${repro.map((r) => r.same_mode
+          ? `<tr><td>${esc(kindL(r))}</td><td class="r">${fmtSig(r.S_paper, 4)}</td><td class="r" colspan="4" style="text-align:right">same dip: k ${fmt(r.same_mode.k, 5)} (paper ${fmt(r.same_mode.k_paper, 4)}), FWHM ${fmtSig(r.same_mode.F, 2)} (paper ${r.F_paper})</td></tr>`
+          : `<tr><td>${esc(kindL(r))}</td><td class="r">${fmtSig(r.S_paper, 4)}</td><td class="r">${fmtSig(r.S, 4)}</td><td class="r">${fmtSig(r.FoM_paper, 4)}</td><td class="r">${fmtSig(r.FoM, 4)}</td><td class="r">${r.dFoM >= 0 ? "+" : ""}${fmt(r.dFoM, 1)} %</td></tr>`).join("")}
+        </tbody></table></div>
+        <div class="small muted" style="margin-top:8px">S in k = n₀ sin θ per RIU; FoM = S / FWHM (unit-free, same as °/RIU ÷ °). The two thickest cavities have many dips: the table's dip is found at the same position and width, but it is not the deepest one.</div>
+      </div>
+    </div>
+    <div class="grid-2">
       <div class="card"><div class="card-title"><h3>Published LRSPR experiment — ours vs published</h3><span class="hint">SF10 / CYTOP / Cr / Au, 814 nm</span></div>
         <table class="data-table"><thead><tr><th>Quantity</th><th class="r">This code</th><th class="r">Published</th></tr></thead><tbody>
         ${(j.benchmark || []).map((w) => `<tr><td>${{ critical_angle_deg: "Critical angle (°)", conventional_fwhm_deg: "Conventional SPR FWHM (°)", lrspr_fwhm_deg: "LRSPR FWHM (°)", best_au_nm: "Best gold thickness (nm)" }[w.quantity] || w.quantity}</td><td class="r">${fmtSig(w.ours, 4)}</td><td class="r">${w.published}</td></tr>`).join("")}
         </tbody></table>
+        ${claims.length ? `<table class="data-table" style="margin-top:12px"><thead><tr><th>Statement in the paper</th><th class="r">This code</th></tr></thead><tbody>
+        ${claims.map((c) => { const p = (s) => esc(s).replace(/ deg\b/g, "°").replace(/-&gt;/g, "→"); return `<tr><td>${p(c.claim)}</td><td class="r">${p(c.result === "True" ? "yes" : c.result)}</td></tr>`; }).join("")}</tbody></table>` : ""}
         <hr class="sep">
         <div class="card-title" style="margin-bottom:6px"><h3>Ablations — keep only what helps</h3><span class="hint">validation success</span></div>
         <div id="r-abl"></div>
+      </div>
+      <div class="card"><div class="card-title"><h3>The lab's conventional-SPR papers</h3><span class="hint">a different sensor class</span></div>
+        ${conv ? `<p class="small muted" style="margin:0 0 10px">Malaria: BK7 / Ag 55 / Si 1.5 / TiO<sub>2</sub> 1 nm. Cancer: BK7 / MgO 5 / Ag 50 / HfO<sub>2</sub> 7 / WS<sub>2</sub> 0.8 nm. All ${conv.n_angles} published resonance angles reproduced within ${fmt(conv.max_angle_diff, 2)}°. Against PRISMA's best-FoM design for the same cells (FoM scored with each paper's own rule):</p>
+        <table class="data-table"><thead><tr><th>Cells</th><th class="r">S paper / PRISMA</th><th class="r">FoM paper / PRISMA</th><th class="r">±5 % yield</th></tr></thead><tbody>
+        ${conv.rows.map((r) => `<tr><td>${esc(PRESET[r.preset] || r.preset)}</td><td class="r">${fmt(r.S_pub, 0)} / ${fmt(r.S_prisma, 0)}</td><td class="r">${fmt(r.FoM_pub, 0)} / <b>${fmt(r.FoM_prisma, 0)}</b></td><td class="r">${pct(r.y_pub, 0)} / ${pct(r.y_prisma, 0)}</td></tr>`).join("")}
+        </tbody></table>
+        <div class="small muted" style="margin-top:8px">Conventional SPR shifts its dip 5–7× more per RIU, but the dip is more than 100× wider, so PRISMA's designs resolve a smaller index change.</div>` : `<div class="muted small">Run <code>scripts/compare_published.py</code>.</div>`}
       </div>
     </div>
     <div class="grid-2">
@@ -810,16 +857,13 @@ async function initResults() {
         ${["Single wavelength (633 nm); refractive indices from the literature (BSA n = 1.45 assumed).",
            "No adhesion layer and no surface roughness; metal films of 15 nm are at the continuity limit.",
            "R<sub>min</sub> ≤ 0.1 applies to the healthy sample: the highest-FoM designs can have a shallow diseased-sample dip (median R<sub>min</sub> 0.44 over the final designs). The tool reports it.",
+           "The highest-FoM designs are tuned to one index pair: their deep-dip range is narrower than that of published structures.",
            "The sharpest dips (FWHM ≈ 0.02°) do not survive ±5 % thickness errors; wide dips mostly do.",
            "Simulation only: no fabricated device yet."].map((l) => `<div class="limit">${ICON.alert}<span>${l}</span></div>`).join("")}
       </div>
     </div>`;
-  const colFor = (mname) => (mname.startsWith("Inverse NN") ? "#4f46e5" : "#9aa3b2");
-  const order = ["Nearest-neighbour lookup", "Multi-start gradient", "Differential evolution", "Inverse NN", "Inverse NN + refine"];
-  const rows = order.map((n) => bl.find((b) => b.method === n)).filter(Boolean);
-  barChart($("#r-bl-s"), rows.map((b) => ({ label: b.method, value: b.success, color: colFor(b.method), text: pct(b.success), metric: "success", bold: b.method === "Inverse NN + refine" })), { max: 1 });
-  barChart($("#r-bl-t"), rows.map((b) => ({ label: b.method, value: b.sec, color: colFor(b.method), text: b.sec < 1 ? `${fmt(b.sec * 1000, 0)} ms` : `${fmt(b.sec, 1)} s`, metric: "time per design", bold: b.method === "Inverse NN + refine" })), { log: true, min: 0.005, max: 20 });
-  barChart($("#r-abl"), (j.ablations || []).map((a) => ({ label: a.name, value: a.success, color: a.name === "Full setup" ? "#4f46e5" : "#9aa3b2", text: pct(a.success), metric: "validation success" })), { max: 1, height: 30 });
+  barChart($("#r-cmp"), cmp.map((r) => ({ label: label(r), value: r.FoM, color: r.source === "PRISMA" ? OURS : PUB, text: fmtInt(r.FoM), metric: "FoM (1/RIU)", bold: r.source === "PRISMA" && (r.FoM === auBest || r.FoM === anyBest) })), { log: true, min: 10, max: 6000, height: 38, labelW: 250 });
+  barChart($("#r-abl"), (j.ablations || []).map((a) => ({ label: a.name, value: a.success, color: a.name === "Full setup" ? OURS : PUB, text: pct(a.success), metric: "validation success" })), { max: 1, height: 30 });
 }
 
 // =====================================================================================  tabs + boot

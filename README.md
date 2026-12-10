@@ -41,7 +41,7 @@ Stop it with Ctrl + C.
 | Design | pick a disease preset, set target S / FWHM / R_min (or rules), restrict materials, and get the top 5 designs with R(θ) curves, asked-vs-achieved, ±5 % fabrication yield and the achievable region (about 6–12 s per query; rules mode a little longer) |
 | Explore physics | live playground: change materials, thicknesses and sample indices with sliders; exact reflectance, S, FWHM, FoM update instantly; optional conventional-SPR comparison |
 | Materials map | best FoM for every material combination × disease preset (click a cell for the design) |
-| Model & validation | test accuracy, baselines, speed, independent verification, published-experiment benchmark, ablations, limitations |
+| Model & validation | test accuracy, independent verification, reproduction of published LRSPR and SPR designs, PRISMA vs published designs on the same problem (FoM, dynamic range, ±5 % yield), ablations, limitations |
 
 The achievable-region plot needs `data/dataset.npz` (generated data, not in git); without it the rest
 of the app still works. Design queries are saved under `results/designs/ui/`.

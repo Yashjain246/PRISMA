@@ -8,7 +8,7 @@ Endpoints
     POST /api/design     run the design tool (target or rules mode); designs + R(θ) curves + region data
     POST /api/explore    exact metrics and R(θ) of one design (the live physics playground)
     GET  /api/fom_map    best FoM per (material combination, preset) — the materials map
-    GET  /api/results    accuracy, baselines, ablations, verification numbers (from results/tables)
+    GET  /api/results    accuracy, ablations, verification and published-design comparison (from results/tables)
 """
 from __future__ import annotations
 
@@ -324,6 +324,51 @@ def fom_map():
     return dict(cells=cells, presets=list(dict.fromkeys(f.preset)))
 
 
+def _published() -> dict:
+    """Verification against published designs (scripts/verify_lrspr.py, scripts/compare_published.py)."""
+    def csv(name):
+        p = TABLES / name
+        return pd.read_csv(p) if p.exists() else None
+
+    out = {}
+    r = csv("lrspr_reproduction.csv")
+    if r is not None:
+        rows = []
+        for x in r.itertuples():
+            same = getattr(x, "same_mode_k", float("nan"))
+            rows.append(dict(kind=x.kind, n1=_f(x.n1), d1=int(x.d1_nm), d2=int(x.d2_nm),
+                             S_paper=_f(x.S_paper), S=_f(x.S_prisma), F_paper=_f(x.FWHM_paper), F=_f(x.FWHM_prisma),
+                             FoM_paper=_f(x.FoM_paper), FoM=_f(x.FoM_prisma), dFoM=_f(x.FoM_rel_diff_pct),
+                             same_mode=None if pd.isna(same) else dict(k=_f(same), k_paper=_f(x.k_fwhm_paper),
+                                                                        F=_f(x.same_mode_FWHM))))
+        out["lrspr_repro"] = rows
+    w = csv("lrspr_wark_checks.csv")
+    if w is not None:
+        claims = w[w.theta_res.isna()]
+        out["wark_claims"] = [dict(claim=c.check, result=str(c.paper)) for c in claims.itertuples()]
+    c = csv("lrspr_comparison.csv")
+    if c is not None:
+        c = c[c.prism == "BK7"]
+        out["lrspr_cmp"] = [dict(source=x.source, structure=x.structure, query=x.query, S=_f(x.S), fwhm=_f(x.fwhm),
+                                 FoM=_f(x.FoM), R_min=_f(x.R_min), R_min_d=_f(x.R_min_d), D_hi=_f(x.D_hi),
+                                 yield_=_f(x.stable_yield)) for x in c.itertuples()]
+    rp, tol, pc = csv("published_reproduction.csv"), csv("published_tolerance.csv"), csv("published_comparison.csv")
+    if rp is not None and tol is not None and pc is not None:
+        ang = rp[rp.quantity.isin(["theta_h", "theta_d"])].drop_duplicates(["sensor", "paper", "prisma_tmm"])
+        S = rp[rp.quantity == "S"]
+        rows = []
+        for p in dict.fromkeys(pc.preset):
+            pub = pc[(pc.preset == p) & (pc["query"] == "as published")].iloc[0]
+            pr = pc[(pc.preset == p) & (pc["query"] == "R_min<=0.1, max_fom")].iloc[0]
+            rows.append(dict(preset=p, sensor=pub.source, S_pub=_f(pub.S), FoM_pub=_f(pub.FoM_paper_rule),
+                             S_prisma=_f(pr.S), FoM_prisma=_f(pr.FoM_paper_rule), y_pub=_f(pub.stable_yield),
+                             y_prisma=_f(pr.stable_yield)))
+        out["conventional"] = dict(n_angles=int(len(ang) + len(tol)),
+                                   max_angle_diff=_f(max(ang["diff"].abs().max(), tol["diff"].abs().max())),
+                                   max_S_rel_pct=_f(S.rel_diff_pct.abs().max()), rows=rows)
+    return out
+
+
 @app.get("/api/results")
 def results():
     def csv(name):
@@ -339,12 +384,7 @@ def results():
                                       sec=_f(r.sec_per_target), n=int(r.n)) for r in t.itertuples()}
     if t0 is not None:
         out["test_before_fix"] = {r.method: _f(r.success) for r in t0.itertuples()}
-    bl = csv("baselines.csv")
-    if bl is not None:
-        names = {"nn": "Nearest-neighbour lookup", "de": "Differential evolution", "ms": "Multi-start gradient",
-                 "multistart": "Multi-start gradient", "nn_only": "Inverse NN", "nn_refine_K100": "Inverse NN + refine"}
-        out["baselines"] = [dict(method=names.get(r.method, r.method), success=_f(r.success),
-                                 sec=_f(r.sec_per_target), med_rel_dFWHM=_f(r.med_rel_dFWHM)) for r in bl.itertuples()]
+    out.update(_published())
     ab = csv("ablations.csv")
     if ab is not None:
         lab = {"full_short": "Full setup", "no_penalties": "Without penalties", "no_warm_start": "Without warm start",

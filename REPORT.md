@@ -264,9 +264,10 @@ Details, all tables and the explanation of the ±5 % yield: [`docs/lrspr_verific
   * S is unchanged (about 48 deg/RIU).
   * The price: the dynamic range is narrower (deep dip up to n ≈ 1.345 vs 1.366), the diseased dip is
     shallow (R_min 0.33–0.58), and the ±5 % yield is lower (0.51–0.74 vs 0.89–0.96).
-* **The lab's two conventional-SPR designs** (appendix of the same note): all 39 published resonance
+* **The lab's two conventional-SPR designs** (appendix of the same note): all 37 published resonance
   angles are reproduced within 0.09° and the sensitivities within 1.1 %. Against them, PRISMA's designs
   have 8–72× the FoM but 5–7× lower S, a different sensor class.
+
 ## 5. Which materials suit which disease
 
 ### 5.1 Method

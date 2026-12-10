@@ -193,7 +193,7 @@ They are a different sensor class from LRSPR, so they are not like-for-like comp
 useful as a check of PRISMA's optics code. Script: `scripts/compare_published.py`.
 
 **What reproduces** (`results/tables/published_reproduction.csv`, `published_tolerance.csv`):
-* All 12 resonance angles in the papers' result tables: within 0.05°.
+* All 10 resonance angles in the papers' result tables: within 0.05°.
 * All 27 angles in their ±5 % thickness-tolerance tables: within 0.09°.
 * All six sensitivities: within 1.1 % (to the last digit when computed, as the papers do, from angles
   rounded to 0.1°).
