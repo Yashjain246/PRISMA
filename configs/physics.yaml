@@ -1,4 +1,4 @@
-# Physics and design-space settings (see CLAUDE.md B4, B5, B7).
+# Physics and design-space settings.
 wavelength_nm: 633.0
 prism: BK7
 buffers: [MgF2, LiF, CYTOP, TeflonAF]
@@ -10,13 +10,13 @@ bounds_nm:
   metal: [15.0, 50.0]
   bsa: [2.0, 10.0]
 validity:
-  # own: each dip vs its own sample's critical angle (DECISIONS 2.6); max: plan B7 (larger index)
+  # own: each dip vs its own sample's critical angle; max: both vs the larger index
   theta_c_rule: own
   theta_c_margin_deg: 0.05
   theta_max_deg: 85.0
   rmin_max: 0.1
   second_dip_ratio: 0.5
-  continuity_max: 0.15     # |theta(n_mid) - mean(theta_h, theta_d)| / |theta_d - theta_h|; null disables (DECISIONS 5.2b)
+  continuity_max: 0.15     # |theta(n_mid) - mean(theta_h, theta_d)| / |theta_d - theta_h|; null disables
 grid:
   coarse_step_deg: 0.01
   coarse_max_deg: 89.9

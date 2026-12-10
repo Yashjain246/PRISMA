@@ -1,4 +1,4 @@
-# Dataset generation (Phase 5.2)
+# Dataset generation
 quota: 400            # valid designs per configuration
 max_attempt_mult: 20  # at most quota x 20 attempts per configuration
 batch: 400            # designs measured per inner batch

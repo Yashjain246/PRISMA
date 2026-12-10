@@ -1,12 +1,12 @@
-"""Independent re-measurement of a design, sharing no physics or metric code with sprint.
+"""Independent re-measurement of a design, sharing no physics or metric code with plasmoforge.
 
 Reflectance comes from the third-party ``tmm`` package (S. Byrnes, ``tmm.coh_tmm``); the dip analysis is
-a brute-force scan written here from the CLAUDE.md B7 definitions:
+a brute-force scan written here from the metric definitions:
   * coarse scan theta_c .. 89.9 deg at 0.004 deg, then a 0.0002 deg scan around the deepest minimum;
   * FWHM at h = (R_min + 1)/2 with linearly interpolated crossings;
   * valid = theta_c(own sample) + 0.05 < theta_res < 85, R_min <= 0.1, both half-level crossings found,
     no other local minimum with depth > 50 % of the main dip (healthy and diseased curves).
-Only material indices / monolayer thicknesses are read from sprint (input data, not code under test).
+Only material indices / monolayer thicknesses are read from plasmoforge (input data, not code under test).
 """
 from __future__ import annotations
 
@@ -96,8 +96,8 @@ def dip(n_layers, d_layers, n_prism, n_s, rmin_rule=True):
 
 def measure(cfg_name: str, d_buffer: float, d_metal: float, d_top: float, n_h: float, n_d: float) -> dict:
     """Independent metrics for a design given by config name (e.g. 'MgF2/Ag/BSA') and thicknesses in nm."""
-    from sprint.configs import by_name
-    from sprint.materials import load_materials
+    from plasmoforge.configs import by_name
+    from plasmoforge.materials import load_materials
 
     mats = load_materials()
     c = by_name(cfg_name)

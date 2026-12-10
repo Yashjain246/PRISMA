@@ -1,4 +1,4 @@
-"""Phases 4.1, 4.3, 4.4: window parity, metric-variant accuracy and gradient sanity.
+"""Window parity, metric-variant accuracy and gradient sanity.
 
 Usage: python scripts/eval_metric_variants.py [--data data/dataset.npz] [--n 3000] [--ngrad 200]
 Writes results/tables/metric_variants.csv, metric_gradients.csv and window_parity.txt.
@@ -14,10 +14,10 @@ import numpy as np
 import pandas as pd
 import tensorflow as tf
 
-from sprint.metrics_np import measure_batch
-from sprint.metrics_tf import evaluate_tf, find_windows
-from sprint.sampler import design_arrays
-from sprint.settings import ROOT, TABLES
+from plasmoforge.metrics_np import measure_batch
+from plasmoforge.metrics_tf import evaluate_tf, find_windows
+from plasmoforge.sampler import design_arrays
+from plasmoforge.settings import ROOT, TABLES
 
 
 def load(path, n, seed=0):
@@ -31,7 +31,7 @@ def tf_metrics(nl, d, nh, nd, win, variant, tau=0.02, kappa=0.02, bs=256):
     out = {k: [] for k in ("S", "fwhm", "R_min", "theta_res")}
     for s in range(0, len(d), bs):
         sl = slice(s, s + bs)
-        from sprint.metrics_tf import Windows
+        from plasmoforge.metrics_tf import Windows
 
         w = Windows(*[getattr(win, f)[sl] if isinstance(getattr(win, f), np.ndarray) else None
                       for f in ("lo_h", "hi_h", "lo_d", "hi_d", "theta2", "theta_c", "theta_c_d", "found")],
@@ -68,7 +68,7 @@ def gradients(nl, d, z, cfg2d, variant, tau=0.02, kappa=0.02, h=0.05):
     """Autodiff d(FWHM, theta_res, S)/d(thickness) vs central FD of exact metrics."""
     win = find_windows(nl, d, z["n_h"], z["n_d"], n_jobs=10)
     dv = tf.Variable(d)
-    from sprint.metrics_tf import evaluate_tf as ev
+    from plasmoforge.metrics_tf import evaluate_tf as ev
 
     with tf.GradientTape(persistent=True) as tape:
         m = ev(nl, dv, z["n_h"], z["n_d"], win, variant, tau, kappa)
@@ -110,7 +110,7 @@ def main():
     ap.add_argument("--skip-acc", action="store_true")
     a = ap.parse_args()
     TABLES.mkdir(parents=True, exist_ok=True)
-    from sprint.configs import mono_table
+    from plasmoforge.configs import mono_table
 
     z = load(a.data, a.n)
     nl, d = design_arrays(z["cfg"], z["d_buffer"], z["d_metal"], z["d_bsa"])
@@ -119,10 +119,9 @@ def main():
     dt = time.time() - t0
     same = all(np.array_equal(getattr(win, a_), z[b]) for a_, b in
                [("lo_h", "fine_lo"), ("hi_h", "fine_hi"), ("lo_d", "fine_lo_d"), ("hi_d", "fine_hi_d")])
-    msg = (f"4.1 window parity on {len(d)} dataset designs: identical={same}, all found={win.found.all()}, "
+    msg = (f"window parity on {len(d)} dataset designs: identical={same}, all found={win.found.all()}, "
            f"all valid={win.exact['valid'].all()}, time {dt:.1f}s ({dt / len(d) * 1e3:.2f} ms/design, 10 jobs)")
     print(msg, flush=True)
-    (TABLES / "window_parity.txt").write_text(msg + "\n")
     if not a.skip_acc:
         acc = accuracy(nl, d, z, win)
         acc.to_csv(TABLES / "metric_variants.csv", index=False)

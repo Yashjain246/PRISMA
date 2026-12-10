@@ -1,4 +1,4 @@
-# SPRINT-AI explained (for a beginner)
+# PlasmoForge explained (for a beginner)
 
 This document walks through the whole project in plain language: what problem it solves, what every
 module does, how to run the tool and how to read each figure. Numbers quoted here come from files in
@@ -16,7 +16,7 @@ particular angle the light couples into a surface wave and the reflected intensi
 **resonance dip**. When the sample on top changes its refractive index (healthy → diseased cells), the dip
 moves. A good sensor has a dip that moves a lot (high **sensitivity S**, in degrees per refractive-index
 unit), is narrow (small **FWHM**, full width at half minimum), and is deep (**R_min ≤ 0.1**, the
-professor's requirement). The question the tool answers: *which materials and which thicknesses give the
+design rule). The question the tool answers: *which materials and which thicknesses give the
 S, FWHM and R_min I want for my sample?*
 
 ## 2. How the tool answers it
@@ -44,7 +44,7 @@ The material choice is discrete: 4 buffers × 3 metals × (BSA or 6 2D materials
 **configurations**. The network is told the configuration (as a one-hot code) and only predicts
 thicknesses; the tool simply tries every allowed configuration and ranks the results.
 
-## 3. Module by module (`src/sprint/`)
+## 3. Module by module (`src/plasmoforge/`)
 
 | Module | What it does | Inputs → outputs | Why it exists |
 | --- | --- | --- | --- |
@@ -61,13 +61,13 @@ thicknesses; the tool simply tries every allowed configuration and ranks the res
 | `dataset.py` | Generates the dataset (exact metrics, keeps valid designs) with checkpoints | configs → `data/dataset.npz` | Training targets and warm-start labels |
 | `data.py` | Loads the dataset, makes the 80/10/10 splits, standardises inputs, builds features and labels | dataset → arrays | Network input pipeline |
 | `model.py` | The inverse network (MLP 4 × 256, SiLU) and the sigmoid mapping to thickness bounds | features → thicknesses | The learned part |
-| `train.py` | Stage A: supervised warm start; Stage B: physics-in-the-loop training with early stopping on exact validation success | config YAML → `runs/<name>/` | Training |
+| `train.py` | Stage A: supervised warm start; Stage B: training through the optics model with early stopping on exact validation success | config YAML → `runs/<name>/` | Training |
 | `refine.py` | Gradient refinement of a batch of designs through the TF TMM; multi-start baseline | starting designs + targets → better designs | Turns a good proposal into a precise one |
 | `success.py` | The success definition (|ΔS|/S ≤ 3 %, |ΔFWHM|/FWHM ≤ 10 %, |ΔR_min| ≤ 0.05, R_min ≤ 0.1, valid dip) | metrics + targets → bool | One definition used everywhere |
 | `baselines.py` | Nearest-neighbour lookup, differential evolution, multi-start gradient | targets → designs + timing | Fair comparison for the paper |
 | `evaluate.py` | Scores a trained network (NN only and NN + refine), per-configuration breakdown, error histograms | run directory → tables, figures | 7.5 / 7.6 / 8.1 |
 | `design.py` | **The design tool** (target mode and rules mode) | your query → top-5 designs, JSON, markdown, plots | The end product |
-| `screens.py`, `wark2005.py` | Physics validation: buffer/top-layer screens and a published-paper regression test | – → tables, figures | Shows the optics code reproduces known physics |
+| `screens.py`, `benchmark.py` | Physics validation: buffer/top-layer screens and a published-paper regression test | – → tables, figures | Shows the optics code reproduces known physics |
 | `plotting.py` | Common figure style and colours | – | Consistent figures |
 
 ## 4. Running the tool
@@ -75,7 +75,7 @@ thicknesses; the tool simply tries every allowed configuration and ranks the res
 Setup once (see `README.md`), then from the project folder:
 
 ```
-.venv\Scripts\python.exe -m sprint.design --preset adrenal_pc12 --S 55 --fwhm 0.05
+.venv\Scripts\python.exe -m plasmoforge.design --preset adrenal_pc12 --S 55 --fwhm 0.05
 ```
 
 Useful options:
@@ -100,7 +100,7 @@ gives), the tool still returns the closest designs and states the limiting const
 
 ## 5. How to read each figure (`results/figures/`)
 
-* `wark2005_check.png` — our code reproduces a published LRSPR experiment (Wark, Lee & Corn 2005):
+* `benchmark_check.png` — our code reproduces a published LRSPR experiment:
   conventional SPR dip (wide) vs LRSPR dip (narrow), and dip depth vs gold thickness.
 * `dataset_acceptance_heatmap.png` — rows: material combinations; columns: sample index bins; colour:
   fraction of random designs that were valid. Bright where the buffer index matches the sample index.

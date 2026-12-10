@@ -1,4 +1,4 @@
-# Inverse-network training (Phases 7.3-7.4). Override entries with --set key=value.
+# Inverse-network training. Override entries with --set key=value.
 name: nn_base
 seed: 0
 n_jobs: 10            # worker processes for the NumPy window finder / exact metrics

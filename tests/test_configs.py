@@ -1,8 +1,8 @@
-"""Phase 1.4: configuration enumerator."""
+"""Configuration enumerator."""
 import numpy as np
 
-from sprint.configs import all_configs, by_name, filter_configs, onehot_matrix, thicknesses
-from sprint.materials import load_materials
+from plasmoforge.configs import all_configs, by_name, filter_configs, onehot_matrix, thicknesses
+from plasmoforge.materials import load_materials
 
 
 def test_count_and_unique():

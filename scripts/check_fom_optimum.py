@@ -1,4 +1,4 @@
-"""Cross-check of the 10.1/10.2 FoM optimiser: scipy differential evolution (large budget) maximising
+"""Cross-check of the FoM optimiser: scipy differential evolution (large budget) maximising
 the exact FoM with R_min <= 0.1 and a valid dip, for a few (preset, configuration) pairs.
 Writes results/tables/fom_check_de.csv. Run: python scripts/check_fom_optimum.py [--jobs 8]
 """
@@ -9,12 +9,12 @@ import pandas as pd
 from joblib import Parallel, delayed
 from scipy.optimize import differential_evolution
 
-from sprint.configs import by_name, mono_table
-from sprint.data import bounds
-from sprint.materials import load_samples
-from sprint.metrics_np import measure_batch
-from sprint.sampler import design_arrays
-from sprint.settings import TABLES
+from plasmoforge.configs import by_name, mono_table
+from plasmoforge.data import bounds
+from plasmoforge.materials import load_samples
+from plasmoforge.metrics_np import measure_batch
+from plasmoforge.sampler import design_arrays
+from plasmoforge.settings import TABLES
 
 CASES = [("malaria_trophozoite", "MgF2/Ag/BSA"), ("malaria_trophozoite", "MgF2/Ag/WS2x1"),
          ("malaria_ring", "MgF2/Ag/BSA"), ("malaria_ring", "MgF2/Ag/WS2x1"),

@@ -3,9 +3,9 @@ requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "sprint"
+name = "plasmoforge"
 version = "0.1.0"
-description = "SPRINT-AI: physics-in-the-loop inverse design of prism-coupled LRSPR biosensors"
+description = "Inverse design of prism-coupled long-range SPR biosensors"
 requires-python = ">=3.10"
 
 [tool.setuptools.packages.find]

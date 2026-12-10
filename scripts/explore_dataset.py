@@ -1,4 +1,4 @@
-"""Phase 5.4: dataset exploration figures and tables.
+"""Dataset exploration figures and tables.
 
 (a) acceptance-rate heatmap (material combination x n_h bin), (b) S vs FWHM per buffer/metal,
 (c) FWHM and FoM distributions per buffer and per top material, (d) best-FoM table per
@@ -9,10 +9,10 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from sprint.configs import all_configs
-from sprint.data import load_dataset
-from sprint.plotting import BUFFER_COLOR, INK2, SEQ, TOP_COLOR, plt, save, setup
-from sprint.settings import DATA, FIGURES, TABLES
+from plasmoforge.configs import all_configs
+from plasmoforge.data import load_dataset
+from plasmoforge.plotting import BUFFER_COLOR, INK2, SEQ, TOP_COLOR, plt, save, setup
+from plasmoforge.settings import DATA, FIGURES, TABLES
 
 
 def main():

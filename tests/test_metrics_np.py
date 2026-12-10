@@ -1,10 +1,10 @@
-"""Phase 2.3-2.4: exact metrics vs a brute-force 0.0002 deg grid on random valid designs."""
+"""Exact metrics vs a brute-force 0.0002 deg grid on random valid designs."""
 import numpy as np
 import pytest
 
-from sprint.metrics_np import dip_on_grid, measure_batch
-from sprint.sampler import sample_designs
-from sprint.tmm_np import reflectance, stack
+from plasmoforge.metrics_np import dip_on_grid, measure_batch
+from plasmoforge.sampler import sample_designs
+from plasmoforge.tmm_np import reflectance, stack
 
 N_DESIGNS = 300
 
@@ -52,8 +52,8 @@ def test_metrics_vs_bruteforce():
 def test_mode_hop_flagged():
     """A healthy/diseased pair whose dips are different modes (dataset row with S ~ 2957 deg/RIU)
     must be invalid (MODE_HOP); the same stack with a small index step stays valid."""
-    from sprint.configs import all_configs, layer_indices, thicknesses
-    from sprint.metrics_np import MODE_HOP
+    from plasmoforge.configs import all_configs, layer_indices, thicknesses
+    from plasmoforge.metrics_np import MODE_HOP
 
     cfg = all_configs()[310]
     assert cfg.name == "TeflonAF/Ag/BSA"
@@ -72,8 +72,8 @@ def test_mode_hop_flagged():
 def test_ripple_not_counted_as_second_dip():
     """A shallow ripple near the critical angle (R ~ 0.95) whose refinement window contains the main dip must
     not be reported as a second dip as deep as the main one (bug found by scripts/stress_test.py, case E3)."""
-    from sprint.configs import by_name
-    from sprint.metrics_np import measure
+    from plasmoforge.configs import by_name
+    from plasmoforge.metrics_np import measure
 
     m = measure(by_name("LiF/Ag/BSA"), 2015.17, 21.56, 2.304, n_h=1.36, n_d=1.42)
     assert m["valid"], m["reason_text"]
@@ -85,8 +85,8 @@ def test_ripple_picked_as_main_candidate():
     """Variant: the near-critical-angle ripple's candidate refines onto the main dip marginally deeper than the
     true main candidate and is picked as 'main'; the main dip's coarse minimum must then not be reported as a
     second dip (stress test case E11, rank 5)."""
-    from sprint.configs import by_name
-    from sprint.metrics_np import measure
+    from plasmoforge.configs import by_name
+    from plasmoforge.metrics_np import measure
 
     m = measure(by_name("MgF2/Ag/WS2x1"), 1408.57, 16.22, 0.8, n_h=1.376, n_d=1.39)
     assert m["valid"], m["reason_text"]

@@ -1,4 +1,4 @@
-# Inverse-network training (Phases 7.3-7.4). Override entries with --set key=value.
+# Inverse-network training. Override entries with --set key=value.
 name: nn_final
 seed: 0
 drop_theta_c: true    # ablation 8.3: theta_c input did not meet the keep rule

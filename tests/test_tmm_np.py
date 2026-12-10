@@ -1,8 +1,8 @@
-"""Phase 2.1-2.2: NumPy TMM against the ``tmm`` package and basic physics identities."""
+"""NumPy TMM against the ``tmm`` package and basic physics identities."""
 import numpy as np
 import pytest
 
-from sprint.tmm_np import reflectance
+from plasmoforge.tmm_np import reflectance
 
 tmm = pytest.importorskip("tmm")
 
@@ -57,7 +57,6 @@ def test_matches_tmm_package():
     Near 89.9 deg behind a ~2 um evanescent buffer both float64 codes carry ~1e-12 rounding error
     (and ``tmm`` deliberately perturbs near-opaque layers). Where the two differ by more than 1e-12,
     a 50-digit mpmath evaluation decides: ours must then be within 1e-12 of the exact value.
-    See DECISIONS.md (2.1).
     """
     rng = np.random.default_rng(0)
     theta = np.linspace(40, 89.9, 60)
@@ -91,11 +90,11 @@ def test_batched_equals_loop():
 
 
 def test_fast_path_equals_general():
-    import sprint.tmm_np as T
+    import plasmoforge.tmm_np as T
 
     rng = np.random.default_rng(4)
-    from sprint.sampler import sample_designs
-    from sprint.tmm_np import stack
+    from plasmoforge.sampler import sample_designs
+    from plasmoforge.tmm_np import stack
 
     D = sample_designs(rng, 300)
     nl, d = D.arrays()

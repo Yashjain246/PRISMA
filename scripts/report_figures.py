@@ -1,4 +1,4 @@
-"""Phase 10.3 publication figures (300 dpi PNG + PDF in results/figures/report_*).
+"""Publication figures (300 dpi PNG + PDF in results/figures/report_*).
 
 1. pipeline diagram; 2. training curves (results/model/history.csv); 3. differentiable vs exact metric
 scatter (500 validation designs, computed here); 4. NN vs baselines (results/tables/baselines.csv);
@@ -15,8 +15,8 @@ import numpy as np
 import pandas as pd
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
-from sprint.plotting import INK, INK2, METAL_COLOR, SERIES, TOP_COLOR, plt, save, setup
-from sprint.settings import FIGURES, RESULTS, ROOT, TABLES
+from plasmoforge.plotting import INK, INK2, METAL_COLOR, SERIES, TOP_COLOR, plt, save, setup
+from plasmoforge.settings import FIGURES, RESULTS, ROOT, TABLES
 
 
 def out(fig, name):
@@ -73,10 +73,10 @@ def training_curves():
 
 
 def metric_scatter(n=500):
-    from sprint.data import load_dataset, load_splits
-    from sprint.metrics_tf import evaluate_tf, find_windows
-    from sprint.physics_loss import layer_indices
-    from sprint.sampler import design_arrays
+    from plasmoforge.data import load_dataset, load_splits
+    from plasmoforge.metrics_tf import evaluate_tf, find_windows
+    from plasmoforge.physics_loss import layer_indices
+    from plasmoforge.sampler import design_arrays
 
     z, sp = load_dataset(), load_splits()
     idx = np.random.default_rng(1).choice(sp["val"], n, replace=False)

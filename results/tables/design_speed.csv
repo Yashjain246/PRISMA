@@ -1,0 +1,13 @@
+version,pool,query,seconds,top_design,S,FWHM,R_min,designs
+before,first query after start,"adrenal_pc12 target S 57, FWHM 0.02",75.3,MgF2/Ag/BSA,56.12244068182543,0.019911690327091947,0.045332780334679856,MgF2/Ag/BSA;MgF2/Ag/WS2x1;MgF2/Ag/WSe2x1;LiF/Ag/BSA;MgF2/Ag/graphenex1
+before,first query after start,"malaria_schizont target S 52, FWHM 0.1",34.3,LiF/Ag/MoS2x3,51.99320192476919,0.10020504765968496,0.053461211856173745,LiF/Ag/MoS2x3;MgF2/Ag/MoSe2x4;MgF2/Ag/MoS2x4;MgF2/Ag/WS2x4;LiF/Ag/MoSe2x3
+before,first query after start,"blood_jurkat rules S>=55, min FWHM",129.5,LiF/Ag/BSA,55.16147185591786,0.09113889939231967,0.04793893530490423,LiF/Ag/BSA;MgF2/Ag/BSA;LiF/Ag/graphenex2;LiF/Ag/MoSe2x1;MgF2/Ag/graphenex1
+before,warm,"adrenal_pc12 target S 57, FWHM 0.02",47.6,MgF2/Ag/BSA,56.12244068182543,0.019911690327091947,0.045332780334679856,MgF2/Ag/BSA;MgF2/Ag/WS2x1;MgF2/Ag/WSe2x1;LiF/Ag/BSA;MgF2/Ag/graphenex1
+before,warm,"malaria_schizont target S 52, FWHM 0.1",30.0,LiF/Ag/MoS2x3,51.99320192476919,0.10020504765968496,0.053461211856173745,LiF/Ag/MoS2x3;MgF2/Ag/MoSe2x4;MgF2/Ag/MoS2x4;MgF2/Ag/WS2x4;LiF/Ag/MoSe2x3
+before,warm,"blood_jurkat rules S>=55, min FWHM",55.4,LiF/Ag/BSA,55.16147185591786,0.09113889939231967,0.04793893530490423,LiF/Ag/BSA;MgF2/Ag/BSA;LiF/Ag/graphenex2;LiF/Ag/MoSe2x1;MgF2/Ag/graphenex1
+after,first query after start,"adrenal_pc12 target S 57, FWHM 0.02",13.6,MgF2/Ag/BSA,56.12244068182543,0.019911690327091947,0.04533278033468958,MgF2/Ag/BSA;MgF2/Ag/WS2x1;MgF2/Ag/WSe2x1;LiF/Ag/BSA;MgF2/Ag/graphenex1
+after,first query after start,"malaria_schizont target S 52, FWHM 0.1",5.8,LiF/Ag/MoS2x3,51.99320192476919,0.10020504765968496,0.053461211856175826,LiF/Ag/MoS2x3;MgF2/Ag/MoSe2x4;MgF2/Ag/MoS2x4;MgF2/Ag/WS2x4;LiF/Ag/MoSe2x3
+after,first query after start,"blood_jurkat rules S>=55, min FWHM",14.5,LiF/Ag/BSA,55.161471855921924,0.09113889939231967,0.04793893530490222,LiF/Ag/BSA;MgF2/Ag/BSA;LiF/Ag/graphenex2;LiF/Ag/MoSe2x1;MgF2/Ag/graphenex1
+after,warm,"adrenal_pc12 target S 57, FWHM 0.02",8.5,MgF2/Ag/BSA,56.12244068182543,0.019911690327091947,0.04533278033468958,MgF2/Ag/BSA;MgF2/Ag/WS2x1;MgF2/Ag/WSe2x1;LiF/Ag/BSA;MgF2/Ag/graphenex1
+after,warm,"malaria_schizont target S 52, FWHM 0.1",5.8,LiF/Ag/MoS2x3,51.99320192476919,0.10020504765968496,0.053461211856175826,LiF/Ag/MoS2x3;MgF2/Ag/MoSe2x4;MgF2/Ag/MoS2x4;MgF2/Ag/WS2x4;LiF/Ag/MoSe2x3
+after,warm,"blood_jurkat rules S>=55, min FWHM",11.9,LiF/Ag/BSA,55.161471855921924,0.09113889939231967,0.04793893530490222,LiF/Ag/BSA;MgF2/Ag/BSA;LiF/Ag/graphenex2;LiF/Ag/MoSe2x1;MgF2/Ag/graphenex1

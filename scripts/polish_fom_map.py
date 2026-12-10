@@ -1,4 +1,4 @@
-"""Phase 10.1/10.2 polish: differential evolution on every (preset, configuration) cell of
+"""Polish step: differential evolution on every (preset, configuration) cell of
 results/tables/fom_map.csv, maximising the exact FoM subject to a valid dip and R_min <= 0.1.
 DE starts from a population that contains the tool's design (x0), so a cell can only improve.
 
@@ -15,11 +15,11 @@ import pandas as pd
 from joblib import Parallel, delayed
 from scipy.optimize import differential_evolution
 
-from sprint.configs import all_configs, mono_table
-from sprint.data import bounds
-from sprint.metrics_np import measure_batch
-from sprint.sampler import design_arrays
-from sprint.settings import TABLES
+from plasmoforge.configs import all_configs, mono_table
+from plasmoforge.data import bounds
+from plasmoforge.metrics_np import measure_batch
+from plasmoforge.sampler import design_arrays
+from plasmoforge.settings import TABLES
 
 
 def polish(cfg, nh, nd, x_tool, seed=0):

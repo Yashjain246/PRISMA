@@ -1,7 +1,7 @@
 """Stress test of the design tool on realistic problems and edge cases, with independent verification.
 
 Every design the tool returns is re-measured by ``scripts/indep_check.py`` (third-party ``tmm`` package +
-a brute-force dip analysis that shares no code with sprint). For each query we record whether the tool
+a brute-force dip analysis that shares no code with plasmoforge). For each query we record whether the tool
 behaved sensibly (graceful error vs crash vs silent nonsense) and whether its reported numbers and success
 claims survive independent re-measurement. For target queries where the tool reports no success,
 differential evolution is run on the most flexible configurations to look for false negatives.
@@ -27,13 +27,13 @@ from joblib import Parallel, delayed
 sys.path.insert(0, str(Path(__file__).parent))
 import indep_check as ic  # noqa: E402
 
-from sprint.settings import ROOT, TABLES  # noqa: E402
+from plasmoforge.settings import ROOT, TABLES  # noqa: E402
 
 OUT = ROOT / "runs" / "stress"
 TOL = dict(S=0.03, fwhm=0.10, R_min=0.05)
 BOUNDS = dict(buffer=(500, 2500), metal=(15, 50), bsa=(2, 10))
 
-P = {  # presets (CLAUDE.md B6)
+P = {  # sample presets
     "skin_basal": (1.360, 1.380), "cervical_hela": (1.368, 1.392), "blood_jurkat": (1.376, 1.390),
     "adrenal_pc12": (1.381, 1.395), "breast_mda_mb_231": (1.385, 1.399), "breast_mcf7": (1.387, 1.401),
     "malaria_ring": (1.408, 1.396), "malaria_trophozoite": (1.408, 1.381), "malaria_schizont": (1.408, 1.371),
@@ -90,7 +90,7 @@ def queries():
 
 
 def run_query(qid, argv, jobs):
-    from sprint import design
+    from plasmoforge import design
 
     out = OUT / qid
     buf = io.StringIO()
@@ -116,11 +116,11 @@ def verify(d, nh, nd):
 
 
 def de_search(cfg_name, S, F, R, nh, nd):
-    from sprint.baselines import _de_one
-    from sprint.configs import by_name
-    from sprint.design import exact
-    from sprint.settings import physics
-    from sprint.success import success
+    from plasmoforge.baselines import _de_one
+    from plasmoforge.configs import by_name
+    from plasmoforge.design import exact
+    from plasmoforge.settings import physics
+    from plasmoforge.success import success
 
     c = by_name(cfg_name)
     (db, dm, dbsa), _, _ = _de_one(c.idx, S, F, R, nh, nd, 0)

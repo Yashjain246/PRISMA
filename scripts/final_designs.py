@@ -1,4 +1,4 @@
-"""Phase 10.1 + 10.2: maximum-FoM designs (R_min <= 0.1, valid dip) for every preset.
+"""Maximum-FoM designs (R_min <= 0.1, valid dip) for every preset.
 
 For every preset and every material combination with 2D layers at L = 1 (4 x 3 x 7 = 84 combinations):
 start from the trained network's proposals for three ambitious targets (S = 55 deg/RIU, FWHM in
@@ -6,7 +6,7 @@ start from the trained network's proposals for three ambitious targets (S = 55 d
 R_min <= 0.1) and keep the best exact design. Outputs:
 
 * results/tables/fom_map.csv           - every (preset, combination) best design (exact metrics)
-* results/tables/final_designs.csv     - the case families A-E of CLAUDE.md 10.1
+* results/tables/final_designs.csv     - the case families A-E
 * results/figures/fom_heatmap.png/pdf  - 10.2 best FoM, combinations x presets
 * results/figures/final_designs_<preset>.png - R(theta) of each family's best design
 
@@ -20,15 +20,15 @@ import time
 import numpy as np
 import pandas as pd
 
-from sprint.configs import all_configs, onehot_matrix
-from sprint.data import CONT, continuous_inputs
-from sprint.design import load_model, rules_refine
-from sprint.materials import load_samples
-from sprint.model import unit_to_thickness
-from sprint.plotting import SEQ, SERIES, plt, save, setup
-from sprint.sampler import design_arrays
-from sprint.settings import FIGURES, TABLES
-from sprint.tmm_np import critical_angle_deg, reflectance, stack
+from plasmoforge.configs import all_configs, onehot_matrix
+from plasmoforge.data import CONT, continuous_inputs
+from plasmoforge.design import load_model, rules_refine
+from plasmoforge.materials import load_samples
+from plasmoforge.model import unit_to_thickness
+from plasmoforge.plotting import SEQ, SERIES, plt, save, setup
+from plasmoforge.sampler import design_arrays
+from plasmoforge.settings import FIGURES, TABLES
+from plasmoforge.tmm_np import critical_angle_deg, reflectance, stack
 
 FAMILIES = {
     "A": ("MgF2", "Ag", ["BSA", "WS2", "WSe2", "graphene"]),
@@ -123,7 +123,7 @@ def main():
 
 
 def plots(full, fam, presets):
-    """10.2 heatmap and per-preset R(theta) figures of each family's best design."""
+    """FoM heatmap and per-preset R(theta) figures of each family's best design."""
     setup()
     order_p = list(presets)
     H = full.pivot(index="combo", columns="preset", values="FoM")[order_p]

@@ -1,4 +1,4 @@
-"""Phase 9.6: end-to-end design-tool runs.
+"""End-to-end design-tool runs.
 
 * all 10 presets, each with a sensible target: the median-FoM dataset design whose n_h is within
   ±0.005 of the preset and whose Δn has the same sign (rounded S and FWHM);
@@ -14,10 +14,10 @@ import sys
 import numpy as np
 import pandas as pd
 
-from sprint.data import bounds, load_dataset
-from sprint.design import main as design_main
-from sprint.materials import load_samples
-from sprint.settings import RESULTS, TABLES
+from plasmoforge.data import bounds, load_dataset
+from plasmoforge.design import main as design_main
+from plasmoforge.materials import load_samples
+from plasmoforge.settings import RESULTS, TABLES
 
 
 def sensible_target(z, nh, nd):

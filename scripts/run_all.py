@@ -3,7 +3,7 @@
     python scripts/run_all.py            # full pipeline (many hours on a laptop CPU)
     python scripts/run_all.py --small    # small dataset + short training, a quick functional check
 
-Steps: tests -> physics checks (Wark 2005, screens) -> dataset (+ splits) -> exploration figures ->
+Steps: tests -> physics checks (published benchmark, screens) -> dataset (+ splits) -> exploration figures ->
 metric-variant evaluation -> baselines -> training -> evaluation (val, test) -> ablations + seeds ->
 design-tool end-to-end runs -> final designs, heatmap and report figures.
 Each step is a separate process, so a failure stops the run with that step's message.
@@ -22,7 +22,7 @@ ENV = dict(os.environ, PYTHONUTF8="1", TF_CPP_MIN_LOG_LEVEL="2")
 
 SELECT = """
 import shutil, pandas as pd
-from sprint.settings import DATA, RESULTS, ROOT, TABLES
+from plasmoforge.settings import DATA, RESULTS, ROOT, TABLES
 sc = {s: pd.read_csv(TABLES / f"nn_val_nn_final_seed{s}.csv").set_index("method").loc["nn_refine_K100", "success"]
       + 1e-3 * pd.read_csv(TABLES / f"nn_val_nn_final_seed{s}.csv").set_index("method").loc["nn_only", "success"]
       for s in (0, 1)}
@@ -54,36 +54,36 @@ if __name__ == "__main__":
     j = str(a.jobs)
     ds = "smoke_all" if a.small else "dataset"
     step("tests", ["-m", "pytest", "-q", "-m", "not slow"])
-    step("Wark 2005 regression", ["-m", "sprint.wark2005"])
-    step("physics screens", ["-m", "sprint.screens"])
+    step("published LRSPR benchmark", ["-m", "plasmoforge.benchmark"])
+    step("physics screens", ["-m", "plasmoforge.screens"])
     if a.small:
         # fresh small dataset every time: stale checkpoints/splits/normalizer would not match the new data
-        from sprint.settings import DATA
+        from plasmoforge.settings import DATA
         shutil.rmtree(DATA / f"{ds}_parts", ignore_errors=True)
         for suffix in ("_splits.npz", "_norm.json"):
             (DATA / f"{ds}{suffix}").unlink(missing_ok=True)
-        step("dataset (small)", ["-m", "sprint.dataset", "--small", "--out", ds, "--jobs", j])
-        step("training (smoke)", ["-m", "sprint.train", "--smoke", "--dataset", ds, "--out", "runs/smoke_all",
+        step("dataset (small)", ["-m", "plasmoforge.dataset", "--small", "--out", ds, "--jobs", j])
+        step("training (smoke)", ["-m", "plasmoforge.train", "--smoke", "--dataset", ds, "--out", "runs/smoke_all",
                                   "--set", f"n_jobs={j}"])
         print("\nsmall run finished: functional check only (results/ is not overwritten by smoke outputs)")
         raise SystemExit(0)
-    step("dataset", ["-m", "sprint.dataset", "--jobs", j])
-    step("splits", ["-c", "from sprint.data import load_dataset, make_splits; make_splits(load_dataset())"])
+    step("dataset", ["-m", "plasmoforge.dataset", "--jobs", j])
+    step("splits", ["-c", "from plasmoforge.data import load_dataset, make_splits; make_splits(load_dataset())"])
     step("dataset exploration", ["scripts/explore_dataset.py"])
-    step("metric variants (4.1/4.3/4.4)", ["scripts/eval_metric_variants.py"])
-    step("baselines", ["-m", "sprint.baselines", "--jobs", j])
-    step("training (initial setup)", ["-m", "sprint.train", "--out", "runs/nn_base", "--set", f"n_jobs={j}"])
-    step("evaluation (val)", ["-m", "sprint.evaluate", "--run", "runs/nn_base", "--split", "val", "--jobs", j])
+    step("metric variants", ["scripts/eval_metric_variants.py"])
+    step("baselines", ["-m", "plasmoforge.baselines", "--jobs", j])
+    step("training (initial setup)", ["-m", "plasmoforge.train", "--out", "runs/nn_base", "--set", f"n_jobs={j}"])
+    step("evaluation (val)", ["-m", "plasmoforge.evaluate", "--run", "runs/nn_base", "--split", "val", "--jobs", j])
     step("ablations", ["scripts/run_ablations.py", "--jobs", j, "--only", "ablations"])
     for seed in (0, 1):  # final setup chosen by the ablations (configs/train_final.yaml)
-        step(f"final training seed {seed}", ["-m", "sprint.train", "--config", "configs/train_final.yaml",
+        step(f"final training seed {seed}", ["-m", "plasmoforge.train", "--config", "configs/train_final.yaml",
                                               "--out", f"runs/nn_final_seed{seed}", "--set", f"n_jobs={j}",
                                               "--set", f"seed={seed}"])
-        step(f"evaluation (val) seed {seed}", ["-m", "sprint.evaluate", "--run", f"runs/nn_final_seed{seed}",
+        step(f"evaluation (val) seed {seed}", ["-m", "plasmoforge.evaluate", "--run", f"runs/nn_final_seed{seed}",
                                                 "--split", "val", "--jobs", j])
     step("select final model by validation", ["-c", SELECT])
     best = (ROOT / "results" / "model" / "run.txt").read_text().strip()
-    step("evaluation (test)", ["-m", "sprint.evaluate", "--run", best, "--split", "test", "--jobs", j])
+    step("evaluation (test)", ["-m", "plasmoforge.evaluate", "--run", best, "--split", "test", "--jobs", j])
     step("design tool end-to-end", ["scripts/e2e_design.py", "--jobs", j])
     step("final designs (tool)", ["scripts/final_designs.py", "--jobs", j])
     step("FoM map DE cross-check", ["scripts/check_fom_optimum.py", "--jobs", j])

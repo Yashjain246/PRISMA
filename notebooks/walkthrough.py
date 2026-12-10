@@ -1,5 +1,5 @@
 # %% [markdown]
-# # SPRINT-AI walkthrough
+# # PlasmoForge walkthrough
 # A small end-to-end example: optics of one sensor, its exact dip metrics, the trained network's
 # proposal for a target, refinement, and the design tool. Run cell by cell in VS Code
 # ("Run Cell" above each `# %%`), using the project's `.venv` interpreter.
@@ -7,10 +7,10 @@
 # %%
 import numpy as np
 
-from sprint.configs import all_configs, by_name
-from sprint.metrics_np import measure
-from sprint.sampler import design_arrays
-from sprint.tmm_np import critical_angle_deg, reflectance, stack
+from plasmoforge.configs import all_configs, by_name
+from plasmoforge.metrics_np import measure
+from plasmoforge.sampler import design_arrays
+from plasmoforge.tmm_np import critical_angle_deg, reflectance, stack
 
 cfg = by_name("MgF2/Ag/BSA")
 print(cfg, "| 372 configurations in total:", len(all_configs()))
@@ -50,7 +50,7 @@ for k in ("theta_res", "R_min", "fwhm", "S", "FoM", "valid", "reason_text"):
 # Target: S = 55 deg/RIU, FWHM = 0.05 deg, R_min = 0.05 for the adrenal PC12 preset (1.381 -> 1.395).
 
 # %%
-from sprint.design import exact, load_model, nn_propose
+from plasmoforge.design import exact, load_model, nn_propose
 
 model, norm, heads = load_model()
 ids = np.array([cfg.idx])
@@ -63,7 +63,7 @@ print(f"S {mm['S'][0]:.2f}  FWHM {mm['fwhm'][0]:.4f}  R_min {mm['R_min'][0]:.4f}
 # ## 4. Refine it through the differentiable optics
 
 # %%
-from sprint.refine import refine
+from plasmoforge.refine import refine
 
 t = dict(cfg=ids, S=np.array([55.0]), fwhm=np.array([0.05]), R_min=np.array([0.05]),
          n_h=np.array([1.381]), n_d=np.array([1.395]))
@@ -75,6 +75,6 @@ print(f"S {r['metrics']['S'][0]:.2f}  FWHM {r['metrics']['fwhm'][0]:.4f}  R_min 
 # ## 5. The full design tool (all allowed configurations, top 5 diverse designs)
 
 # %%
-from sprint.design import main as design
+from plasmoforge.design import main as design
 
 rep = design(["--preset", "adrenal_pc12", "--S", "55", "--fwhm", "0.05", "--metals", "Ag,Au", "--jobs", "4"])

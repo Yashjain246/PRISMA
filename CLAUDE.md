@@ -1,9 +1,9 @@
-# SPRINT-AI — Implementation plan for Claude Code
+# PlasmoForge — Implementation plan for Claude Code
 
 Physics-in-the-loop inverse design of 3-layer prism-coupled long-range SPR (LRSPR) biosensors.
 Owner: Rishabh (B.Tech, DTU). Supervisor: Dr. Ajeet Kumar (Applied Physics, DTU).
 Plan version: 2026-12-09. This file is the single source of truth and supersedes any older handoff file
-(e.g. `reference/SPRINT-AI_HANDOFF.md`, if present).
+(e.g. `reference/PlasmoForge_HANDOFF.md`, if present).
 
 ---
 
@@ -28,7 +28,7 @@ The RTX 2050 would not speed this project up, and setting it up costs hours. Rea
    3.11 is the safe choice.)
 2. **Git for Windows** (git-scm.com). Check: `git --version`.
 3. **VS Code** with the **Claude Code** extension (or the `claude` CLI), signed in.
-4. Create an empty folder, e.g. `D:\sprint-ai\`, and put in it:
+4. Create an empty folder, e.g. `D:\plasmoforge\`, and put in it:
    - this file, named exactly `CLAUDE.md` (Claude Code reads it automatically every session),
    - the `reference/` folder (see the separate message for its contents),
    - `.claude/settings.json` (permission allow-list, so Claude Code does not stop to ask for every command).
@@ -238,7 +238,7 @@ asked-vs-achieved, ±5 % thickness robustness, and a feasibility note. Also: rul
 8. **No GPU/CUDA installs.** CPU TensorFlow only. Set `TF_CPP_MIN_LOG_LEVEL=2`.
 9. **Do not** push to any remote, delete `reference/`, or edit files in `reference/`.
 10. **Reproducibility.** Fixed seeds (NumPy, TF, Python). All settings in YAML under `configs/`.
-    Every script runnable as `python -m sprint.<module>` or via `scripts/`.
+    Every script runnable as `python -m plasmoforge.<module>` or via `scripts/`.
 11. **Code style.** Small, readable modules with docstrings; type hints; `# %%` cells in `notebooks/*.py`
     for beginner-friendly walkthroughs. Keep plots consistent (matplotlib, 150 dpi, labeled axes with units).
 
@@ -252,7 +252,7 @@ Expected total wall time on a laptop CPU: roughly 8–14 hours of autonomous wor
 
 - **0.1 Repository skeleton.** `git init`; create:
   ```
-  src/sprint/ (package)   configs/   tests/   scripts/   notebooks/   data/   runs/   results/{figures,tables}/
+  src/plasmoforge/ (package)   configs/   tests/   scripts/   notebooks/   data/   runs/   results/{figures,tables}/
   docs/   PROGRESS.md   DECISIONS.md   README.md   .gitignore (data/, runs/, .venv/, __pycache__/)
   ```
   Done when: tree exists, first commit made.
@@ -267,7 +267,7 @@ Expected total wall time on a laptop CPU: roughly 8–14 hours of autonomous wor
 
 ### Phase 1 — Materials, samples and configurations
 
-- **1.1 Materials library.** `configs/materials.yaml` + `src/sprint/materials.py` with all of B3: complex n,
+- **1.1 Materials library.** `configs/materials.yaml` + `src/plasmoforge/materials.py` with all of B3: complex n,
   monolayer thickness, role, source, `verified` flag. If web access works, check each value against
   refractiveindex.info (632.8–633 nm) and a second source; update values with >2 % disagreement only when
   the new source is clearly better; log in DECISIONS.md. If no web access, keep draft values, `verified: false`.
@@ -275,18 +275,18 @@ Expected total wall time on a laptop CPU: roughly 8–14 hours of autonomous wor
 - **1.2 BK7 check.** Schott Sellmeier (B1 1.03961212, B2 0.231792344, B3 1.01046945, C1 0.00600069867,
   C2 0.0200179144, C3 103.560653; λ in µm): n(0.633) ≈ 1.5151. Done when: test passes within 1e-4 of 1.51508.
 - **1.3 Samples.** `configs/samples.yaml` with B6 presets. Done when: loader test passes.
-- **1.4 Configuration enumerator.** `src/sprint/configs.py`: the 372 configurations, their one-hot encodings,
+- **1.4 Configuration enumerator.** `src/plasmoforge/configs.py`: the 372 configurations, their one-hot encodings,
   layer index/thickness builders, and filtering by allowed materials. Done when: test asserts 372 configs,
   unique encodings, correct 2D thickness (L × monolayer).
 
 ### Phase 2 — NumPy reference physics (ground truth)
 
-- **2.1 NumPy TMM.** `src/sprint/tmm_np.py`, vectorized over (designs × angles); port `reference/spr_tmm.py`.
+- **2.1 NumPy TMM.** `src/plasmoforge/tmm_np.py`, vectorized over (designs × angles); port `reference/spr_tmm.py`.
   Done when: matches the `tmm` package (`tmm.coh_tmm('p', …)`) to ≤ 1e-12 on 200 random 5-medium stacks
   across 40–89.9°.
 - **2.2 Physics unit tests.** Single interface equals Fresnel r_p; lossless stack beyond TIR gives R = 1
   (±1e-12); R ∈ [0, 1] for lossy stacks; zero-thickness layer equals removing the layer.
-- **2.3 Exact metrics.** `src/sprint/metrics_np.py`: 3-stage zoom grid (B7), validity checks, θ_res, R_min,
+- **2.3 Exact metrics.** `src/plasmoforge/metrics_np.py`: 3-stage zoom grid (B7), validity checks, θ_res, R_min,
   FWHM, S, FoM, DA, plus a `measure(design, n_h, n_d)` convenience function returning a dict.
 - **2.4 Metric accuracy test.** On 300 random valid designs, compare with a brute-force 0.0002° grid:
   |Δθ_res| ≤ 0.0005°, FWHM relative error ≤ 0.5 %, |ΔR_min| ≤ 1e-3. Done when: test passes.
@@ -300,7 +300,7 @@ Expected total wall time on a laptop CPU: roughly 8–14 hours of autonomous wor
 
 ### Phase 3 — TensorFlow TMM layer
 
-- **3.1 Implementation.** `src/sprint/tmm_tf.py`: a `tf.function` (not a Keras layer, Keras dislikes complex
+- **3.1 Implementation.** `src/plasmoforge/tmm_tf.py`: a `tf.function` (not a Keras layer, Keras dislikes complex
   dtypes) taking indices (complex128) and thicknesses (float64, batch × layers) and angles
   (batch × A or A) → R (batch × A). Write the 2×2 products element-wise (no `tf.linalg.matmul`). Same branch
   rule for the square root as NumPy.
@@ -329,7 +329,7 @@ Expected total wall time on a laptop CPU: roughly 8–14 hours of autonomous wor
   the **exact** metrics (step 0.05 nm): sign agreement ≥ 95 %, median relative error ≤ 10 %. Choose the
   default variant = better gradient agreement, tie → (I). Log choice in DECISIONS.md (keep the other as an
   ablation option).
-- **4.5 Feasibility penalties.** `src/sprint/penalties.py`, each returning a non-negative differentiable term:
+- **4.5 Feasibility penalties.** `src/plasmoforge/penalties.py`, each returning a non-negative differentiable term:
   - dip not deep enough: relu(R_min − 0.1) (professor's R_min ≤ 0.1 rule);
   - dip position: relu(θ_c + 0.05° − θ_res) + relu(θ_res − 85°);
   - second dip: relu(depth₂ − 0.5 · depth₁), depth₂ = deepest other local minimum on the coarse grid
@@ -370,7 +370,7 @@ Fix 300 test targets (from the test split, config = the configuration that gener
 
 - **7.1 Data pipeline.** `tf.data` from the dataset; inputs = [S_t, log FWHM_t, R_min,t, n_h, n_d, θ_c,
   config one-hot]; standardize continuous inputs with train-set statistics (saved to file).
-- **7.2 Model.** `src/sprint/model.py`: MLP, 4 × 256, SiLU, LayerNorm optional; 3 outputs →
+- **7.2 Model.** `src/plasmoforge/model.py`: MLP, 4 × 256, SiLU, LayerNorm optional; 3 outputs →
   sigmoid → scaled to [lo, hi] of buffer, metal, BSA. Keep all physics in float64; cast the NN output to
   float64 before TMM.
 - **7.3 Stage A — supervised warm start.** The generated designs give free thickness labels; train with MSE
@@ -384,7 +384,7 @@ Fix 300 test targets (from the test split, config = the configuration that gener
   (subset of 2000). If the soft variant is used, anneal τ and κ downwards. Smoke run first.
 - **7.5 Evaluation.** On the test split, exact metrics: success rate, median errors, per-config breakdown,
   failure analysis (which configs/targets fail). Save `results/tables/nn_test.csv`, error histograms.
-- **7.6 Refinement.** `src/sprint/refine.py`: start from the NN proposal, run K Adam steps (default 100,
+- **7.6 Refinement.** `src/plasmoforge/refine.py`: start from the NN proposal, run K Adam steps (default 100,
   early stop at success) on sigmoid-parameterized thicknesses through TF TMM, batched over designs.
   Report NN-only vs NN + refine (success, errors, time).
 
@@ -412,7 +412,7 @@ Fix 300 test targets (from the test split, config = the configuration that gener
 
 ### Phase 9 — Design tool
 
-- **9.1 Core.** `src/sprint/design.py` + CLI `python -m sprint.design --S 58 --fwhm 0.02 --nh 1.381
+- **9.1 Core.** `src/plasmoforge/design.py` + CLI `python -m plasmoforge.design --S 58 --fwhm 0.02 --nh 1.381
   --nd 1.395 [--rmin 0.05] [--metals Ag,Au] [--top BSA] [--preset adrenal_pc12]`:
   filter allowed configs → batch NN over all of them → exact grading → refine the best 20 → rank by
   normalized target error (tie-break by FoM) → top 5 with distinct material combinations.

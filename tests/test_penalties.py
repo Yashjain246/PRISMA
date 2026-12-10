@@ -1,19 +1,19 @@
-"""Phase 4.5: each penalty is 0 on a good design and > 0 (finite, nonzero gradient) on a bad one."""
+"""Each penalty is 0 on a good design and > 0 (finite, nonzero gradient) on a bad one."""
 from functools import lru_cache
 
 import numpy as np
 import tensorflow as tf
 
-from sprint.metrics_np import OUT_OF_RANGE, SECOND_DIP, SHALLOW, measure_batch
-from sprint.metrics_tf import evaluate_tf, find_windows
-from sprint.penalties import penalties
-from sprint.sampler import sample_designs
+from plasmoforge.metrics_np import OUT_OF_RANGE, SECOND_DIP, SHALLOW, measure_batch
+from plasmoforge.metrics_tf import evaluate_tf, find_windows
+from plasmoforge.penalties import penalties
+from plasmoforge.sampler import sample_designs
 
 
 @lru_cache(maxsize=1)
 def _pool(n=2500, seed=0):
     """Random BSA-config designs (all 3 thicknesses matter) with their exact metrics (cached)."""
-    from sprint.configs import filter_configs
+    from plasmoforge.configs import filter_configs
 
     rng = np.random.default_rng(seed)
     ids = [c.idx for c in filter_configs(tops=["BSA"])]

@@ -1,12 +1,12 @@
-"""Phase 3.2-3.3: TF TMM parity with NumPy and gradient check against finite differences."""
+"""TF TMM parity with NumPy and gradient check against finite differences."""
 import numpy as np
 import tensorflow as tf
 
-from sprint.configs import all_configs
-from sprint.sampler import design_arrays, sample_designs
-from sprint.tmm_np import reflectance as R_np
-from sprint.tmm_np import stack
-from sprint.tmm_tf import reflectance as R_tf
+from plasmoforge.configs import all_configs
+from plasmoforge.sampler import design_arrays, sample_designs
+from plasmoforge.tmm_np import reflectance as R_np
+from plasmoforge.tmm_np import stack
+from plasmoforge.tmm_tf import reflectance as R_tf
 
 N_PRISM = 1.51508
 
@@ -42,11 +42,11 @@ def test_gradient_fd():
     """Reverse-mode dR/dd vs central finite differences (h = 1e-4 nm).
 
     A float64 finite difference has noise ~1e-15/h ~ 1e-11, which swamps small gradients
-    (error falls 10x when h grows 10x; see DECISIONS.md 3.3). The FD reference is therefore
+    (error falls 10x when h grows 10x). The FD reference is therefore
     evaluated in 30-digit mpmath on a random subsample of 3000 (design, angle, layer) points with
     |dR/dd| > 1e-10. The TF gradient itself has an absolute float64 floor ~5e-13 (in the flat R ~ 1
     region), so the relative test uses points with |dR/dd| > 1e-8 and an absolute test covers all
-    sampled points. Relative thresholds (median 1e-6, p99 1e-4) and h are the plan's.
+    sampled points. Relative thresholds: median 1e-6, p99 1e-4.
     """
     from test_tmm_np import reflectance_mp
 
