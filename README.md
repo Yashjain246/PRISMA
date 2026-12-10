@@ -23,6 +23,26 @@ py -3 -m venv .venv
 Tested with Python 3.13 and TensorFlow-CPU 2.22. No GPU is needed (the physics runs in float64,
 where consumer GPUs are slow). On macOS/Linux use `.venv/bin/python`.
 
+## Web app (for demonstrations)
+
+```
+.venv\Scripts\python.exe -m sprint.webapp
+```
+
+This starts a local server and opens http://127.0.0.1:8000 in the browser (`--port 8080` to change
+the port, `--no-browser` to skip opening it). It runs entirely on this computer and works offline.
+Stop it with Ctrl + C.
+
+| Tab | What it shows |
+| --- | --- |
+| Design | pick a disease preset, set target S / FWHM / R_min (or rules), restrict materials, and get the top 5 designs with R(θ) curves, asked-vs-achieved, ±5 % fabrication yield and the achievable region (about 1 minute per query) |
+| Explore physics | live playground: change materials, thicknesses and sample indices with sliders; exact reflectance, S, FWHM, FoM update instantly; optional conventional-SPR comparison |
+| Materials map | best FoM for every material combination × disease preset (click a cell for the design) |
+| Model & validation | test accuracy, baselines, speed, independent verification, Wark 2005, ablations, limitations |
+
+The achievable-region plot needs `data/dataset.npz` (generated data, not in git); without it the rest
+of the app still works. Design queries are saved under `results/designs/ui/`.
+
 ## Notebooks (easiest way to run and demonstrate)
 
 Open `notebooks/00_start_here.ipynb` in VS Code, choose the kernel **SPRINT-AI (.venv)** (or the `.venv`
@@ -72,7 +92,7 @@ runs/nn_base --split test`, `python -m sprint.baselines`, `python scripts/run_ab
 ## Layout
 
 ```
-src/sprint/     package (optics, metrics, data, model, training, refinement, baselines, design tool)
+src/sprint/     package (optics, metrics, data, model, training, refinement, baselines, design tool, webapp/)
 configs/        materials, samples, physics settings, dataset and training settings (YAML)
 scripts/        pipeline scripts (dataset checks, evaluation, ablations, figures, run_all)
 tests/          pytest suite (TMM parity, physics checks, metric accuracy, gradients, penalties)

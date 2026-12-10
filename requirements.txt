@@ -13,3 +13,5 @@ mpmath
 ipykernel
 nbformat
 nbconvert
+fastapi
+uvicorn
