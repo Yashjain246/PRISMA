@@ -11,6 +11,8 @@ differentiable TensorFlow TMM, so no surrogate model is involved.
 
 * Results and method: [`REPORT.md`](REPORT.md)
 * Beginner walk-through of every module and figure: [`docs/EXPLAINER.md`](docs/EXPLAINER.md)
+* Verification against published LRSPR designs, and what the ±5 % yield means:
+  [`docs/lrspr_verification.md`](docs/lrspr_verification.md)
 * Plan / status / decisions: `CLAUDE.md`, `PROGRESS.md`, `DECISIONS.md`
 
 ## Setup (Windows, CPU only)

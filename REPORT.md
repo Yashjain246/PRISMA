@@ -243,6 +243,30 @@ project: reflectance from the third-party `tmm` package and its own brute-force 
   generic targets (S = 55, FWHM = 0.05°) the returned designs keep a usable diseased dip (median R_min
   0.23 for the ten rank-1 designs). The tool now reports the diseased R_min and flags values above 0.3.
 
+### 4.7 Verification against published LRSPR designs
+
+Details, all tables and the explanation of the ±5 % yield: [`docs/lrspr_verification.md`](docs/lrspr_verification.md)
+(`scripts/verify_lrspr.py`).
+
+* **Published LRSPR design study (633 nm, 23 structures).** PRISMA's TMM reproduces every row
+  (`results/tables/lrspr_reproduction.csv`).
+  * 21 rows match within 1.8 % in FoM and S.
+  * In the 2 thickest-cavity rows the same dip is found with the published position and FWHM. It is not
+    the deepest dip of the curve, so the automatic dip choice picks a neighbouring cavity mode there.
+* **Published LRSPR experiment (814 nm, the regression benchmark).** Four further statements in the paper
+  are reproduced (`results/tables/lrspr_wark_checks.csv`): the FWHM falls with thinner gold and levels
+  off at 0.126–0.130° below 30 nm, an LRSP dip exists up to 60 nm Au, and the predicted 1500 nm CYTOP /
+  24 nm Au chip has a narrower dip (0.079° vs 0.146°).
+* **Same problem, better design?** The query is a water-like sample, n 1.340 → 1.350, with identical
+  metrics and ±5 % test (`results/tables/lrspr_comparison.csv`, `results/figures/lrspr_comparison.png`).
+  * The design tool's best gold design reaches FoM 648 against 257 for the best published structure with
+    the same materials (2.5×); with silver allowed, FoM 3756 (14.6×).
+  * S is unchanged (about 48 deg/RIU).
+  * The price: the dynamic range is narrower (deep dip up to n ≈ 1.345 vs 1.366), the diseased dip is
+    shallow (R_min 0.33–0.58), and the ±5 % yield is lower (0.51–0.74 vs 0.89–0.96).
+* **The lab's two conventional-SPR designs** (appendix of the same note): all 39 published resonance
+  angles are reproduced within 0.09° and the sensitivities within 1.1 %. Against them, PRISMA's designs
+  have 8–72× the FoM but 5–7× lower S, a different sensor class.
 ## 5. Which materials suit which disease
 
 ### 5.1 Method

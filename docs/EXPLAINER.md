@@ -97,6 +97,16 @@ S in deg/RIU; FWHM in degrees; FoM = S / FWHM in 1/RIU; "ok" = meets all targets
 "±5 % yield" = fraction of 200 random ±5 % thickness errors that still meet the targets (a fabrication
 robustness measure); "note" says which constraint limits a design that misses.
 
+**More on the ±5 % yield.** The tool makes 200 virtual copies of the design. In each copy, every
+continuous layer is made thinner or thicker by a random amount of up to 5 %; 2D layers are whole atomic
+layers and stay as they are. It then measures each copy exactly and counts how many still meet the
+request. A yield of 0.72 means about 72 of 100 fabricated chips would work as designed.
+
+Narrow dips have lower yields: a 5 % error moves the resonance angle by a few hundredths of a degree,
+which hardly matters for a 6° wide dip but is more than the width of a 0.013° dip. In rules mode, designs
+that sit exactly on R_min = 0.1 lose about half of their copies just above the limit. Worked examples
+and a comparison with published designs: `docs/lrspr_verification.md`.
+
 If no design can meet the request (for example S = 150 deg/RIU, far above the ~50–60 deg/RIU that LRSPR
 gives), the tool still returns the closest designs and states the limiting constraint.
 

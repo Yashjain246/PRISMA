@@ -1,0 +1,187 @@
+{
+ "query": {
+  "S": null,
+  "fwhm": null,
+  "rmin": 0.05,
+  "n_h": 1.368,
+  "n_d": 1.392,
+  "preset": "cervical_hela",
+  "metals": null,
+  "buffers": null,
+  "top": null,
+  "rules": [
+   "Rmin<=0.1"
+  ],
+  "objective": "max_fom"
+ },
+ "n_configs_considered": 372,
+ "any_success": true,
+ "warnings": [],
+ "designs": [
+  {
+   "rank": 1,
+   "config": "MgF2/Ag/BSA",
+   "buffer": "MgF2",
+   "metal": "Ag",
+   "top": "BSA",
+   "top_layers_2d": null,
+   "thickness_nm": {
+    "buffer": 2493.93,
+    "metal": 15.02,
+    "top": 2.959
+   },
+   "achieved": {
+    "S_deg_per_RIU": 48.02240054687682,
+    "FWHM_deg": 0.015950737814122817,
+    "R_min": 0.10028043781610994,
+    "FoM": 3010.669544349082,
+    "R_min_diseased": 0.9608758146395863,
+    "DA": 62.693024714793935,
+    "theta_res_deg": 65.91981781893874,
+    "theta_res_diseased_deg": 67.07235543206377,
+    "valid": false
+   },
+   "success": false,
+   "feasibility_note": "violates rules (closest found)",
+   "robustness_pm5pct": {
+    "yield_": 0.45,
+    "valid_fraction": 0.45,
+    "fwhm_std_deg": 0.0008357492440168895,
+    "theta_res_std_deg": 0.025129154216636043,
+    "S_std": 0.06296514531022626
+   }
+  },
+  {
+   "rank": 2,
+   "config": "MgF2/Ag/graphenex1",
+   "buffer": "MgF2",
+   "metal": "Ag",
+   "top": "graphene",
+   "top_layers_2d": 1,
+   "thickness_nm": {
+    "buffer": 2013.8,
+    "metal": 15.47,
+    "top": 0.34
+   },
+   "achieved": {
+    "S_deg_per_RIU": 48.77000134693473,
+    "FWHM_deg": 0.03918741337912479,
+    "R_min": 0.09946764921323532,
+    "FoM": 1244.5322908940602,
+    "R_min_diseased": 0.8631608717917533,
+    "DA": 25.518397714218665,
+    "theta_res_deg": 65.94764063779066,
+    "theta_res_diseased_deg": 67.11812067011708,
+    "valid": true
+   },
+   "success": true,
+   "feasibility_note": "satisfies all rules; diseased-sample dip is shallow (R_min = 0.86)",
+   "robustness_pm5pct": {
+    "yield_": 0.445,
+    "valid_fraction": 0.445,
+    "fwhm_std_deg": 0.0017412180661664643,
+    "theta_res_std_deg": 0.02933170034163628,
+    "S_std": 0.08147342632266795
+   }
+  },
+  {
+   "rank": 3,
+   "config": "MgF2/Ag/WS2x2",
+   "buffer": "MgF2",
+   "metal": "Ag",
+   "top": "WS2",
+   "top_layers_2d": 2,
+   "thickness_nm": {
+    "buffer": 1900.5,
+    "metal": 15.01,
+    "top": 1.6
+   },
+   "achieved": {
+    "S_deg_per_RIU": 46.810017659276596,
+    "FWHM_deg": 0.0406172770739488,
+    "R_min": 0.09876030262846941,
+    "FoM": 1152.4656754822126,
+    "R_min_diseased": 0.7772076269323858,
+    "DA": 24.620064958548937,
+    "theta_res_deg": 66.06423716115988,
+    "theta_res_diseased_deg": 67.18767758498251,
+    "valid": true
+   },
+   "success": true,
+   "feasibility_note": "satisfies all rules; diseased-sample dip is shallow (R_min = 0.78)",
+   "robustness_pm5pct": {
+    "yield_": 0.445,
+    "valid_fraction": 0.445,
+    "fwhm_std_deg": 0.0019605476270760326,
+    "theta_res_std_deg": 0.03326576699234117,
+    "S_std": 0.060647285187930125
+   }
+  },
+  {
+   "rank": 4,
+   "config": "LiF/Ag/WS2x1",
+   "buffer": "LiF",
+   "metal": "Ag",
+   "top": "WS2",
+   "top_layers_2d": 1,
+   "thickness_nm": {
+    "buffer": 2499.43,
+    "metal": 16.03,
+    "top": 0.8
+   },
+   "achieved": {
+    "S_deg_per_RIU": 39.8484732479654,
+    "FWHM_deg": 0.035755552638477184,
+    "R_min": 0.0999997347161048,
+    "FoM": 1114.4695105364908,
+    "R_min_diseased": 0.9114219864313537,
+    "DA": 27.967684071644925,
+    "theta_res_deg": 66.77393842218599,
+    "theta_res_diseased_deg": 67.73030178013715,
+    "valid": true
+   },
+   "success": true,
+   "feasibility_note": "satisfies all rules; diseased-sample dip is shallow (R_min = 0.91)",
+   "robustness_pm5pct": {
+    "yield_": 0.43,
+    "valid_fraction": 0.43,
+    "fwhm_std_deg": 0.0016434389854404722,
+    "theta_res_std_deg": 0.02131646087452745,
+    "S_std": 0.4891098882165645
+   }
+  },
+  {
+   "rank": 5,
+   "config": "MgF2/Ag/WSe2x2",
+   "buffer": "MgF2",
+   "metal": "Ag",
+   "top": "WSe2",
+   "top_layers_2d": 2,
+   "thickness_nm": {
+    "buffer": 1884.12,
+    "metal": 15.01,
+    "top": 1.4
+   },
+   "achieved": {
+    "S_deg_per_RIU": 47.324011251983144,
+    "FWHM_deg": 0.0449588344212799,
+    "R_min": 0.09968642775807912,
+    "FoM": 1052.6076100759356,
+    "R_min_diseased": 0.7733759345322611,
+    "DA": 22.24256951658605,
+    "theta_res_deg": 66.0313316077486,
+    "theta_res_diseased_deg": 67.16710787779618,
+    "valid": true
+   },
+   "success": true,
+   "feasibility_note": "satisfies all rules; diseased-sample dip is shallow (R_min = 0.77)",
+   "robustness_pm5pct": {
+    "yield_": 0.44,
+    "valid_fraction": 0.44,
+    "fwhm_std_deg": 0.002107671411900054,
+    "theta_res_std_deg": 0.03169902992160839,
+    "S_std": 0.06649323301242772
+   }
+  }
+ ]
+}

@@ -1,0 +1,187 @@
+{
+ "query": {
+  "S": null,
+  "fwhm": null,
+  "rmin": 0.05,
+  "n_h": 1.36,
+  "n_d": 1.38,
+  "preset": "skin_basal",
+  "metals": null,
+  "buffers": null,
+  "top": null,
+  "rules": [
+   "Rmin<=0.1"
+  ],
+  "objective": "max_s"
+ },
+ "n_configs_considered": 372,
+ "any_success": true,
+ "warnings": [],
+ "designs": [
+  {
+   "rank": 1,
+   "config": "LiF/Ag/graphenex1",
+   "buffer": "LiF",
+   "metal": "Ag",
+   "top": "graphene",
+   "top_layers_2d": 1,
+   "thickness_nm": {
+    "buffer": 527.39,
+    "metal": 48.62,
+    "top": 0.34
+   },
+   "achieved": {
+    "S_deg_per_RIU": 84.2530831561193,
+    "FWHM_deg": 0.7706198509430635,
+    "R_min": 0.0018299619333663325,
+    "FoM": 109.33157646148446,
+    "R_min_diseased": 0.02861007967842448,
+    "DA": 1.2976566834817806,
+    "theta_res_deg": 69.78333750376137,
+    "theta_res_diseased_deg": 71.46839916688374,
+    "valid": true
+   },
+   "success": true,
+   "feasibility_note": "satisfies all rules",
+   "robustness_pm5pct": {
+    "yield_": 1.0,
+    "valid_fraction": 1.0,
+    "fwhm_std_deg": 0.04131575306501218,
+    "theta_res_std_deg": 0.12574718094924148,
+    "S_std": 1.8817510492765408
+   }
+  },
+  {
+   "rank": 2,
+   "config": "LiF/Ag/BSA",
+   "buffer": "LiF",
+   "metal": "Ag",
+   "top": "BSA",
+   "top_layers_2d": null,
+   "thickness_nm": {
+    "buffer": 527.94,
+    "metal": 48.64,
+    "top": 2.097
+   },
+   "achieved": {
+    "S_deg_per_RIU": 83.63000991929198,
+    "FWHM_deg": 0.6239991929968483,
+    "R_min": 0.06961234915197179,
+    "FoM": 134.02262512175136,
+    "R_min_diseased": 0.12243362856921658,
+    "DA": 1.6025661751217215,
+    "theta_res_deg": 69.73265070477389,
+    "theta_res_diseased_deg": 71.40525090315971,
+    "valid": true
+   },
+   "success": true,
+   "feasibility_note": "satisfies all rules",
+   "robustness_pm5pct": {
+    "yield_": 0.78,
+    "valid_fraction": 0.78,
+    "fwhm_std_deg": 0.031425776607881865,
+    "theta_res_std_deg": 0.10980291963226997,
+    "S_std": 1.7178845712548279
+   }
+  },
+  {
+   "rank": 3,
+   "config": "LiF/Ag/MoSe2x1",
+   "buffer": "LiF",
+   "metal": "Ag",
+   "top": "MoSe2",
+   "top_layers_2d": 1,
+   "thickness_nm": {
+    "buffer": 522.68,
+    "metal": 48.65,
+    "top": 0.7
+   },
+   "achieved": {
+    "S_deg_per_RIU": 79.88672439693057,
+    "FWHM_deg": 1.0026328000413827,
+    "R_min": 0.008868090464980605,
+    "FoM": 79.67695091725837,
+    "R_min_diseased": 0.003731628487008995,
+    "DA": 0.997374113392985,
+    "theta_res_deg": 70.1872234416475,
+    "theta_res_diseased_deg": 71.7849579295861,
+    "valid": true
+   },
+   "success": true,
+   "feasibility_note": "satisfies all rules",
+   "robustness_pm5pct": {
+    "yield_": 1.0,
+    "valid_fraction": 1.0,
+    "fwhm_std_deg": 0.049794824367656705,
+    "theta_res_std_deg": 0.14322382433658973,
+    "S_std": 1.6531442361288426
+   }
+  },
+  {
+   "rank": 4,
+   "config": "LiF/Ag/MoS2x1",
+   "buffer": "LiF",
+   "metal": "Ag",
+   "top": "MoS2",
+   "top_layers_2d": 1,
+   "thickness_nm": {
+    "buffer": 522.29,
+    "metal": 48.65,
+    "top": 0.65
+   },
+   "achieved": {
+    "S_deg_per_RIU": 79.51853862343522,
+    "FWHM_deg": 1.0598968485359563,
+    "R_min": 0.017634674299790775,
+    "FoM": 75.02479013243108,
+    "R_min_diseased": 0.0007786836599918047,
+    "DA": 0.9434880397854826,
+    "theta_res_deg": 70.20819226093116,
+    "theta_res_diseased_deg": 71.79856303339984,
+    "valid": true
+   },
+   "success": true,
+   "feasibility_note": "satisfies all rules",
+   "robustness_pm5pct": {
+    "yield_": 1.0,
+    "valid_fraction": 1.0,
+    "fwhm_std_deg": 0.05142260892252492,
+    "theta_res_std_deg": 0.14471356638705965,
+    "S_std": 1.6316019603709244
+   }
+  },
+  {
+   "rank": 5,
+   "config": "LiF/Ag/WS2x1",
+   "buffer": "LiF",
+   "metal": "Ag",
+   "top": "WS2",
+   "top_layers_2d": 1,
+   "thickness_nm": {
+    "buffer": 520.68,
+    "metal": 48.67,
+    "top": 0.8
+   },
+   "achieved": {
+    "S_deg_per_RIU": 78.07490485734982,
+    "FWHM_deg": 0.8310359488878447,
+    "R_min": 0.018699423307266264,
+    "FoM": 93.948889890787,
+    "R_min_diseased": 0.06381627840196195,
+    "DA": 1.2033173791558305,
+    "theta_res_deg": 70.33004796509239,
+    "theta_res_diseased_deg": 71.89154606223937,
+    "valid": true
+   },
+   "success": true,
+   "feasibility_note": "satisfies all rules",
+   "robustness_pm5pct": {
+    "yield_": 1.0,
+    "valid_fraction": 1.0,
+    "fwhm_std_deg": 0.050288271069775986,
+    "theta_res_std_deg": 0.1495148236557944,
+    "S_std": 1.5500729798331623
+   }
+  }
+ ]
+}
