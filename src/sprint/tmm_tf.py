@@ -19,6 +19,12 @@ C128 = tf.complex128
 F64 = tf.float64
 
 
+
+def _c(x):
+    """Real float64 tensor -> complex128. Same values and gradient (Re of the incoming gradient) as
+    tf.cast(x, C128), whose backward pass logs a 'casting complex128 to float64' warning."""
+    return tf.complex(x, tf.zeros_like(x))
+
 def _qcos(nj: tf.Tensor, b2: tf.Tensor):
     """Decaying-branch n_j cos(theta_j) and p-admittance q_j; nj (B,1), b2 (B,A)."""
     nc = tf.sqrt(nj * nj - b2)
@@ -43,7 +49,7 @@ def reflectance_core(n: tf.Tensor, d: tf.Tensor, theta_deg: tf.Tensor, wavelengt
     if th.shape.rank == 1:
         th = tf.broadcast_to(th[None, :], [tf.shape(n)[0], tf.shape(th)[0]])
     k0 = 2.0 * np.pi / wavelength_nm
-    beta = n[:, 0:1] * tf.cast(tf.sin(th), C128)
+    beta = n[:, 0:1] * _c(tf.sin(th))
     b2 = beta * beta
     _, q0 = _qcos(n[:, 0:1], b2)
     one = tf.ones_like(b2)
@@ -53,7 +59,7 @@ def reflectance_core(n: tf.Tensor, d: tf.Tensor, theta_deg: tf.Tensor, wavelengt
     j_imag = tf.constant(1j, C128)
     for j in range(1, M - 1):
         nc, q = _qcos(n[:, j : j + 1], b2)
-        phi = tf.cast(k0 * d[:, j - 1 : j], C128) * nc
+        phi = _c(k0 * d[:, j - 1 : j]) * nc
         if use_exp:
             e = tf.exp(j_imag * phi)
             ei = 1.0 / e
@@ -85,5 +91,5 @@ def build_stack(layers_n: tf.Tensor, n_prism: float, n_sample: tf.Tensor) -> tf.
     layers_n = tf.convert_to_tensor(layers_n, C128)
     B = tf.shape(layers_n)[0]
     pr = tf.fill([B, 1], tf.constant(complex(n_prism), C128))
-    ns = tf.cast(tf.reshape(tf.convert_to_tensor(n_sample, F64), [-1, 1]), C128)
+    ns = _c(tf.reshape(tf.convert_to_tensor(n_sample, F64), [-1, 1]))
     return tf.concat([pr, layers_n, ns], axis=1)

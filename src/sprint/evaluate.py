@@ -165,6 +165,7 @@ def main(argv=None):
     ap.add_argument("--refine-steps", type=int, default=100)
     ap.add_argument("--jobs", type=int, default=10)
     ap.add_argument("--tag", default=None, help="suffix for output files (default: run name)")
+    ap.add_argument("--no-baselines", action="store_true", help="test split: do not rescore the 300 baseline targets")
     a = ap.parse_args(argv)
     run = Path(a.run)
     tag = a.tag or run.name
@@ -197,7 +198,7 @@ def main(argv=None):
                       refine_steps=steps)).to_csv(TABLES / f"{pre}_rows.csv", index=False)
     histograms(m_nn, m_ref, t, FIGURES / f"{pre}_errors.png")
 
-    if a.split == "test":  # the 300 baseline targets, timed, for 8.1's speed/success comparison
+    if a.split == "test" and not a.no_baselines:  # the 300 baseline targets, timed, for 8.1's speed/success comparison
         tt = pd.read_csv(TABLES / "test_targets.csv")
         rows = tt["row"].to_numpy()
         Xb, tb = features(data, rows, norm, cfg.get("drop_theta_c", False)), targets(data, rows)

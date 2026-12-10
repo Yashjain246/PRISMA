@@ -67,3 +67,27 @@ def test_mode_hop_flagged():
     g = measure_batch(layer_indices(good_cfg)[None], thicknesses(good_cfg, 623.4590257412146, 44.3051218910446, 2.092403437724845)[None],
                       1.3300653539367413, 1.3531938712233782)
     assert g["valid"][0] and g["nonlin"][0] < 0.1
+
+
+def test_ripple_not_counted_as_second_dip():
+    """A shallow ripple near the critical angle (R ~ 0.95) whose refinement window contains the main dip must
+    not be reported as a second dip as deep as the main one (bug found by scripts/stress_test.py, case E3)."""
+    from sprint.configs import by_name
+    from sprint.metrics_np import measure
+
+    m = measure(by_name("LiF/Ag/BSA"), 2015.17, 21.56, 2.304, n_h=1.36, n_d=1.42)
+    assert m["valid"], m["reason_text"]
+    assert m["depth2"] < 0.1 * (1 - m["R_min"])          # the ripple is ~5 % of the main depth
+    assert abs(m["theta2"] - m["theta_res"]) > 1.0       # and sits ~1.5 deg away, not on the main dip
+
+
+def test_ripple_picked_as_main_candidate():
+    """Variant: the near-critical-angle ripple's candidate refines onto the main dip marginally deeper than the
+    true main candidate and is picked as 'main'; the main dip's coarse minimum must then not be reported as a
+    second dip (stress test case E11, rank 5)."""
+    from sprint.configs import by_name
+    from sprint.metrics_np import measure
+
+    m = measure(by_name("MgF2/Ag/WS2x1"), 1408.57, 16.22, 0.8, n_h=1.376, n_d=1.39)
+    assert m["valid"], m["reason_text"]
+    assert m["depth2"] < 0.1 * (1 - m["R_min"])

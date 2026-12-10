@@ -17,13 +17,14 @@ print(cfg, "| 372 configurations in total:", len(all_configs()))
 
 # %% [markdown]
 # ## 1. Reflectance of one design
-# Buffer 1500 nm MgF2, 30 nm Ag, 5 nm BSA, sample n = 1.38. The dip sits just above the critical angle.
+# The best design found for the adrenal PC12 preset: MgF2 1873 nm, Ag 15 nm, BSA 2 nm, sample n = 1.381.
+# The dip sits about 2.6 deg above the critical angle and is only ~0.016 deg wide.
 
 # %%
-nl, d = design_arrays(np.array([cfg.idx]), 1500.0, 30.0, 5.0)
-th_c = float(critical_angle_deg(1.38, 1.51508))
-theta = np.linspace(th_c, th_c + 3, 3000)
-R = reflectance(stack(1.51508, nl[0], 1.38), d[0], theta)
+nl, d = design_arrays(np.array([cfg.idx]), 1873.25, 15.0, 2.0)
+th_c = float(critical_angle_deg(1.381, 1.51508))
+theta = np.linspace(th_c, th_c + 3, 30000)
+R = reflectance(stack(1.51508, nl[0], 1.381), d[0], theta)
 print(f"critical angle {th_c:.3f} deg; minimum R {R.min():.3f} at {theta[R.argmin()]:.3f} deg")
 
 # %%
@@ -32,7 +33,7 @@ import matplotlib.pyplot as plt
 plt.plot(theta, R)
 plt.xlabel("Angle of incidence (deg)")
 plt.ylabel("Reflectance R_p")
-plt.title("MgF2 1500 nm / Ag 30 nm / BSA 5 nm, n = 1.38")
+plt.title("MgF2 1873 nm / Ag 15 nm / BSA 2 nm, n = 1.381")
 plt.show()
 
 # %% [markdown]
@@ -40,7 +41,7 @@ plt.show()
 # `measure` runs the 3-stage zoom grid and all validity checks.
 
 # %%
-m = measure(cfg, 1500.0, 30.0, 5.0, n_h=1.38, n_d=1.39)
+m = measure(cfg, 1873.25, 15.0, 2.0, n_h=1.381, n_d=1.395)
 for k in ("theta_res", "R_min", "fwhm", "S", "FoM", "valid", "reason_text"):
     print(f"{k:12s} {m[k]}")
 

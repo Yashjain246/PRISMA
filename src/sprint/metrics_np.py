@@ -24,6 +24,8 @@ import numpy as np
 from .settings import physics
 from .tmm_np import critical_angle_deg, reflectance
 
+DEDUP_CANDIDATES = True  # see _find_dips_chunk: ignore refined candidates that converged onto the main dip
+
 # validity reason bit flags
 OK = 0
 NO_DIP = 1
@@ -232,9 +234,26 @@ def _find_dips_chunk(n_stack, d, theta_lo, wl) -> DipResult:
     other_R[np.arange(B), best_c] = np.inf
     other_th = np.full((B, n_cand), np.nan)
     other_th[pairs_b, pairs_c] = fin["theta_res"]
+    fw0 = np.nan_to_num(fwhm, nan=0.0)[:, None]
+    near_fine = lambda t: np.abs(t - theta_res[:, None]) <= np.maximum(0.5 * fw0, 1e-3)
+    near_coarse = lambda t: np.abs(t - theta_res[:, None]) <= np.maximum(fw0, 1.5 * step)
+    if DEDUP_CANDIDATES:
+        # A shallow, wide ripple gets a refinement window (±3 x its width) that can contain the main dip;
+        # its refined minimum then lands ON the main dip and was counted as a second dip as deep as the
+        # main one (false rejection; found by scripts/stress_test.py). A candidate that refined onto the
+        # main dip contributes its own coarse minimum instead, and only if that lies away from the main
+        # dip (the ripple may itself have been picked as "main" when it refined marginally deeper).
+        dup = near_fine(other_th)
+        dup[np.arange(B), best_c] = True
+        coarse_th = np.take_along_axis(th, order[:, :n_cand], 1)
+        coarse_R = np.where(near_coarse(coarse_th), np.inf, R_sorted[:, :n_cand])
+        other_R = np.where(dup, coarse_R, other_R)
+        other_th = np.where(dup, coarse_th, other_th)
     if R_sorted.shape[1] > n_cand:
         R4 = R_sorted[:, n_cand]
         th4 = np.where(np.isfinite(R4), th[np.arange(B), order[:, n_cand]], np.nan)
+        if DEDUP_CANDIDATES:  # a 4th coarse minimum inside the main dip is part of it
+            R4 = np.where(near_coarse(th4[:, None])[:, 0], np.inf, R4)
         other_R = np.concatenate([other_R, R4[:, None]], 1)
         other_th = np.concatenate([other_th, th4[:, None]], 1)
     j2 = np.argmin(other_R, axis=1)

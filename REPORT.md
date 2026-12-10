@@ -19,6 +19,8 @@ logged in `DECISIONS.md`; the step-by-step record is `PROGRESS.md`.
 * **Accuracy (test split, evaluated once).** The network alone meets the success criterion
   (|ΔS|/S ≤ 3 %, |ΔFWHM|/FWHM ≤ 10 %, |ΔR_min| ≤ 0.05, R_min ≤ 0.1, valid single dip) for **94.9 %**
   of 10,776 targets; with refinement **99.88 %** (`results/tables/nn_test_nn_final_seed1.csv`).
+  After the second-dip fix found by the stress test (§4.6) the same model scores 95.24 % / 99.91 %
+  (`results/tables/nn_test_nn_final_seed1_dipfix.csv`).
 * **Against baselines** (300 fixed test targets, `results/tables/baselines.csv`): network + refinement
   100 % success at 0.097 s per target vs differential evolution 99.7 % at 11.8 s (**122× faster**),
   multi-start gradient 98.7 % at 4.0 s, nearest-neighbour lookup 32.7 %.
@@ -30,6 +32,9 @@ logged in `DECISIONS.md`; the step-by-step record is `PROGRESS.md`.
   (v) The narrowest dips (FWHM ≈ 0.02°) do not survive ±5 % thickness errors.
 
 All goals of the plan (CLAUDE.md 8.1) are met; see §4.4.
+An independent stress test (§4.6) re-measured every result with a separate optics package, found and
+fixed three bugs (a conservative second-dip rule, design-tool input handling, rounding at the R_min limit)
+and confirmed all reported numbers.
 
 ## 2. Method
 
@@ -182,6 +187,50 @@ returned designs with FWHM > 0.45°, 92 % keep a success yield ≥ 65 % under ±
 resonance angle spreads by 0.037–0.040° (std), more than the dip width. Narrow dips need tighter fabrication control (or a
 calibrated reference channel).
 
+### 4.6 Stress test and independent verification
+
+Every design-tool answer was re-measured by `scripts/indep_check.py`, which shares no code with the
+project: reflectance from the third-party `tmm` package and its own brute-force dip analysis (0.004° scan,
+0.0002° zoom, continuous minimisation of R(θ)).
+
+* **Network claims on the test split.** 80 random test targets: the tool's and the independent success
+  verdicts agree for 80/80 (`results/tables/indep_test_sample.csv`).
+* **Final designs.** All 132 rows of `final_designs.csv` reproduce: θ_res within 4.7·10⁻⁶°, S within
+  3.1·10⁻⁶ (relative), FWHM within 2.7·10⁻⁴, R_min within 6.9·10⁻⁸ (`results/tables/stress_final_designs.csv`).
+* **45 tool queries** (`scripts/stress_test.py`, `results/tables/stress_queries.csv`, `stress_designs.csv`):
+  18 realistic (generic and narrow-dip targets for all presets, gold-only, graphene-only, CYTOP forced at
+  n = 1.38, Cu + MoS2), 4 physically impossible (S = 150, S = 200 with FWHM = 3°, FWHM = 0.001°, S = 20),
+  18 edge cases (bad or out-of-range input) and 5 rules-mode queries. All 174 target-mode designs: the
+  success verdict agrees with the independent check (174/174). When the tool reported "no design meets
+  the target" (19 queries), differential evolution on the 8 most flexible stacks found no success either
+  (0/19). Rules-mode answers satisfy their rules under the independent numbers; the contradictory rule
+  S ≥ 100 is reported as unmet. Repeating a query gives identical designs.
+* **Bugs found and fixed** (DECISIONS.md, stress test):
+  1. *Second-dip false rejection* in `metrics_np.find_dips`: a shallow ripple near θ_c (R ≈ 0.95) got a
+     refinement window containing the main dip and was counted as a second dip as deep as the main one.
+     On 20,000 fresh random designs the old rule rejected 190 of 1,101 truly valid designs (17 %); the
+     fix rejects 0 designs the old rule accepted, 30/30 recovered designs are valid independently, and
+     validity agrees with the independent checker on 160/160 designs (`second_dip_fix*.csv`,
+     `validity_agreement.csv`). The error was conservative: no invalid design was ever reported as valid.
+     The dataset, training, baselines and FoM map were produced with the old rule (a smaller set of valid
+     designs) and were not regenerated. Test split re-evaluated with the fixed rule
+     (`results/tables/nn_test_nn_final_seed1_dipfix.csv`): NN only 95.24 %, NN + refine 99.91 %
+     (previously 94.90 % / 99.88 %).
+  2. *Input handling* in the design tool: n_h = n_d returned designs with S = NaN, a sample index above the
+     prism index crashed, FWHM ≤ 0 returned NaN thicknesses, an unknown preset crashed, an unknown metal in
+     a list was silently ignored. All now stop with a clear message; material names are case-insensitive;
+     inputs outside the training range give a warning (`tests/test_design_inputs.py`).
+  3. *Rounding at a constraint boundary*: best designs sit at R_min = 0.0999…; re-measured from the
+     thicknesses printed to 0.01 nm, two exceeded 0.1. The tool now rounds first and reports the exact
+     metrics of the rounded design.
+* **What the stress test says about the physics.** Optimised designs ride their constraints: 91 % of the
+  final designs have R_min within 0.001 of the 0.1 limit and a few have θ_res exactly θ_c + 0.05°.
+  Because the R_min ≤ 0.1 rule applies to the healthy sample only, the diseased-sample dip of the best-FoM
+  designs is often shallow: median R_min = 0.44 over the 132 final designs, above 0.5 for 48 and up to
+  0.96 (cervical HeLa, MgF2/Ag/BSA, where the 0.024 index step breaks the buffer match). For realistic
+  generic targets (S = 55, FWHM = 0.05°) the returned designs keep a usable diseased dip (median R_min
+  0.23 for the ten rank-1 designs). The tool now reports the diseased R_min and flags values above 0.3.
+
 ## 5. Which materials suit which disease
 
 ### 5.1 Method
@@ -245,7 +294,10 @@ family's best design: `results/figures/final_designs_<preset>.png`.
   that bound.
 * The disease indices are literature values for cells; real samples are heterogeneous.
 * The diseased dip is required to be valid but not deep (R_min ≤ 0.1 applies to the healthy design
-  sample, DECISIONS 2.3); for large |Δn| the diseased dip can be shallow (e.g. R ≈ 0.4).
+  sample, DECISIONS 2.3). The best-FoM designs exploit this: their diseased dip has median R_min 0.44 and
+  up to 0.96 (§4.6), which would be hard to track in a real measurement. Requiring R_min ≤ 0.1 (or ≤ 0.3)
+  for both samples is a small change in the validity check (`metrics_np.measure_batch`) but changes the
+  dataset and the FoM map; it needs the professor's decision.
 * Success targets were drawn from the dataset's own (random) designs; very ambitious targets (e.g. FWHM
   at the physical limit) are handled by refinement and rules mode, but the network's accuracy there is
   lower.

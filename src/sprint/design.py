@@ -276,15 +276,93 @@ def plot_region(out, nh, nd, evaluated, chosen, target):
     save(fig, out / "achievable_region.png")
 
 
+# --------------------------------------------------------------------------- input checks
+N_PRISM = 1.51508
+TRAIN_N = (1.33, 1.42)      # sample-index range of the training data (sampler.sample_indices)
+TRAIN_DN = (0.002, 0.04)    # |n_d - n_h| range of the training data
+
+
+def _canon(values, allowed, what):
+    """Map user material names to the canonical spelling (case-insensitive); unknown names are an error."""
+    if values is None:
+        return None
+    lut = {a.lower(): a for a in allowed}
+    out, bad = [], []
+    for v in values.split(","):
+        v = v.strip()
+        if v.lower() in lut:
+            out.append(lut[v.lower()])
+        else:
+            bad.append(v)
+    if bad:
+        raise SystemExit(f"unknown {what} {', '.join(bad)}; choose from {', '.join(allowed)}")
+    return ",".join(out)
+
+
+def validate(args) -> list[str]:
+    """Reject inputs that have no physical meaning; return warnings for inputs outside the training data.
+
+    Errors (SystemExit with a clear message): unknown material, 2D layer count outside 1-5, sample index
+    at or above the prism index (no total internal reflection, so no SPR dip), n_h = n_d (S undefined),
+    non-positive S or FWHM targets, negative R_min target.
+    """
+    from .materials import load_materials
+
+    mats = load_materials()
+    by_role = lambda r: [m.name for m in mats.values() if m.role == r]
+    args.metals = _canon(args.metals, by_role("metal"), "metal")
+    args.buffers = _canon(args.buffers, by_role("buffer"), "buffer")
+    args.top = _canon(args.top, by_role("top") + by_role("top2d"), "top layer")
+    if args.layers is not None:
+        try:
+            L = [int(v) for v in args.layers.split(",")]
+        except ValueError:
+            raise SystemExit(f"--layers must be integers 1-5, e.g. 1,2 (got {args.layers!r})")
+        if not all(1 <= v <= 5 for v in L):
+            raise SystemExit(f"2D layer counts must be between 1 and 5 (got {args.layers})")
+    for name, n in (("n_h", args.nh), ("n_d", args.nd)):
+        if not (1.0 <= n < N_PRISM - 0.01):
+            raise SystemExit(f"{name} = {n} is outside 1.0-{N_PRISM - 0.01:.3f}: the sample index must be below the "
+                             f"BK7 prism index ({N_PRISM}) for total internal reflection and an SPR dip")
+    if abs(args.nd - args.nh) < 1e-4:
+        raise SystemExit(f"n_h and n_d must differ (|n_d - n_h| >= 1e-4); got {args.nh} and {args.nd}: "
+                         "the sensitivity S = dtheta/dn is undefined otherwise")
+    if args.S is not None and not args.S > 0:
+        raise SystemExit(f"target S must be positive (deg/RIU; the shift direction is handled automatically), "
+                         f"got {args.S}")
+    if args.fwhm is not None and not args.fwhm > 0:
+        raise SystemExit(f"target FWHM must be positive (deg), got {args.fwhm}")
+    if not args.rmin >= 0:
+        raise SystemExit(f"target R_min must be between 0 and 0.1, got {args.rmin}")
+    warn = []
+    if args.rmin > 0.1:
+        warn.append(f"R_min target {args.rmin} lowered to 0.1 (professor's requirement R_min <= 0.1)")
+    lo, hi = TRAIN_N
+    if not (lo <= args.nh <= hi and lo <= args.nd <= hi):
+        warn.append(f"sample indices outside the training range {lo}-{hi}: the network extrapolates; the reported "
+                    "numbers are still exact, but good designs may be missed (no buffer index matches samples "
+                    "far outside 1.31-1.39)")
+    dn = abs(args.nd - args.nh)
+    if not (TRAIN_DN[0] <= dn <= TRAIN_DN[1]):
+        warn.append(f"|n_d - n_h| = {dn:.4g} outside the training range {TRAIN_DN[0]}-{TRAIN_DN[1]}: the network "
+                    "extrapolates; the reported numbers are still exact")
+    for w in warn:
+        print("WARNING:", w)
+    return warn
+
+
 # --------------------------------------------------------------------------- main
 def run(args) -> dict:
     model, norm, heads = load_model(Path(args.model))
+    if args.preset and args.preset not in load_samples():
+        raise SystemExit(f"unknown preset {args.preset!r}; choose from {', '.join(load_samples())}")
     if args.preset:
         s = load_samples()[args.preset]
         args.nh = args.nh or s.n_healthy
         args.nd = args.nd or s.n_diseased
     if args.nh is None or args.nd is None:
         raise SystemExit("give --nh and --nd, or --preset")
+    warnings = validate(args)
     rmin = min(args.rmin, 0.1)
     split = lambda x: None if x is None else [v.strip() for v in x.split(",")]
     cfgs = filter_configs(split(args.buffers), split(args.metals), split(args.top),
@@ -305,6 +383,8 @@ def run(args) -> dict:
     F_in = args.fwhm if args.fwhm is not None else 0.05
     if rules is None:
         U = nn_propose(model, norm, heads, ids, S_in, F_in, rmin, args.nh, args.nd)
+        if not np.isfinite(U).all():
+            raise SystemExit("the network returned non-finite thicknesses for this input; please check the targets")
     else:
         # rules mode: query the network at several targets (an S rule sets S slightly above its bound;
         # FWHM from very narrow to wide) and let the exact rules/objective pick the best start per config
@@ -371,9 +451,14 @@ def run(args) -> dict:
         if c.combo in used:
             continue
         used.add(c.combo)
-        row = {k: (v[j].item() if hasattr(v[j], "item") else v[j]) for k, v in mf.items()}
         d = b[:, 0] + Uf[j] * (b[:, 1] - b[:, 0])
         dd = design_arrays(np.array([cid]), d[0], d[1], d[2])[1][0]
+        # report the design exactly as printed: round the thicknesses (0.01 nm; top 0.001 nm), then
+        # re-measure. Designs on a constraint boundary (R_min = 0.1) could otherwise fail it as written.
+        dd = np.array([round(dd[0], 2), round(dd[1], 2), round(dd[2], 3)])
+        mr = measure_batch(design_arrays(np.array([cid]), 1, 1, 1)[0], dd[None], np.array([args.nh]),
+                           np.array([args.nd]))
+        row = {k: (v[0].item() if hasattr(v[0], "item") else v[0]) for k, v in mr.items()}
         if rules is None:
             tt = {k: v for k, v in tgt.items()}
             ok = bool(success({k: np.array([v]) for k, v in row.items()}, {k: np.array([v]) for k, v in tt.items()})[0])
@@ -383,10 +468,13 @@ def run(args) -> dict:
             ok = bool(rules_ok({k: np.array([v]) for k, v in row.items()}, rules)[0])
             rob = robustness(cid, dd, args.nh, args.nd, rules=rules)
             note = "satisfies all rules" if ok else "violates rules (closest found)"
+        if row["valid"] and row["R_min_d"] > 0.3:  # the R_min <= 0.1 rule applies to the healthy sample only
+            note += f"; diseased-sample dip is shallow (R_min = {row['R_min_d']:.2f})"
         res = dict(rank=len(results) + 1, config=c.name, buffer=c.buffer, metal=c.metal, top=c.top,
                    top_layers_2d=c.layers if c.is_2d else None,
                    thickness_nm=dict(buffer=round(dd[0], 2), metal=round(dd[1], 2), top=round(dd[2], 3)),
                    achieved=dict(S_deg_per_RIU=row["S"], FWHM_deg=row["fwhm"], R_min=row["R_min"], FoM=row["FoM"],
+                                 R_min_diseased=row["R_min_d"],
                                  DA=row["DA"], theta_res_deg=row["theta_res"], theta_res_diseased_deg=row["theta_res_d"],
                                  valid=bool(row["valid"])),
                    success=ok, feasibility_note=note, robustness_pm5pct=rob)
@@ -404,6 +492,7 @@ def run(args) -> dict:
                              metals=args.metals, buffers=args.buffers, top=args.top, rules=args.rule,
                              objective=args.objective if rules else None),
                   n_configs_considered=int(len(ids)), any_success=any(r["success"] for r in results),
+                  warnings=warnings,
                   designs=results)
     (out / "designs.json").write_text(json.dumps(report, indent=1, default=float), encoding="utf-8")
     (out / "summary.md").write_text(markdown(report), encoding="utf-8")
@@ -421,12 +510,13 @@ def markdown(rep) -> str:
              f"Configurations considered: {rep['n_configs_considered']}. "
              + ("At least one design meets the request." if rep["any_success"]
                 else "**No design meets the request; the closest designs are listed.**"), "",
-             "| # | stack | buffer nm | metal nm | top nm | S (deg/RIU) | FWHM (deg) | R_min | FoM (1/RIU) | ok | ±5 % yield | note |",
-             "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+             *[f"> Warning: {w}" for w in rep.get("warnings", [])], "",
+             "| # | stack | buffer nm | metal nm | top nm | S (deg/RIU) | FWHM (deg) | R_min | R_min diseased | FoM (1/RIU) | ok | ±5 % yield | note |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for r in rep["designs"]:
         a, t = r["achieved"], r["thickness_nm"]
         lines.append(f"| {r['rank']} | {r['config']} | {t['buffer']:.1f} | {t['metal']:.2f} | {t['top']:.3f} | "
-                     f"{a['S_deg_per_RIU']:.2f} | {a['FWHM_deg']:.4f} | {a['R_min']:.3f} | {a['FoM']:.0f} | "
+                     f"{a['S_deg_per_RIU']:.2f} | {a['FWHM_deg']:.4f} | {a['R_min']:.3f} | {a.get('R_min_diseased', float('nan')):.3f} | {a['FoM']:.0f} | "
                      f"{'yes' if r['success'] else 'no'} | {r['robustness_pm5pct']['yield_']:.2f} | {r['feasibility_note']} |")
     return "\n".join(lines) + "\n"
 

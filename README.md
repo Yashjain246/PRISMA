@@ -23,6 +23,27 @@ py -3 -m venv .venv
 Tested with Python 3.13 and TensorFlow-CPU 2.22. No GPU is needed (the physics runs in float64,
 where consumer GPUs are slow). On macOS/Linux use `.venv/bin/python`.
 
+## Notebooks (easiest way to run and demonstrate)
+
+Open `notebooks/00_start_here.ipynb` in VS Code, choose the kernel **SPRINT-AI (.venv)** (or the `.venv`
+Python) top right, and run cells with Shift + Enter. The notebooks are saved with their outputs.
+
+| Notebook | Contents |
+| --- | --- |
+| `00_start_here` | environment check, project map, optional tests |
+| `01_physics_basics` | materials, reflectance dip, healthy vs diseased shift, conventional vs LRSPR, buffer matching, Wark 2005 |
+| `02_dataset` | the 107,712-design dataset and why designs are rejected |
+| `03_training` | network, two training stages, training curves |
+| `04_results_accuracy` | test accuracy, baselines, ablations, seeds, live re-evaluation |
+| `05_design_tool_demo` | live design queries (stage demo) |
+| `06_materials_map` | best materials per disease, 2D-layer penalty, robustness |
+| `07_independent_verification` | independent `tmm` re-check and stress test |
+| `walkthrough` | compact end-to-end example |
+
+If the kernel is missing: `.venv\Scripts\python.exe -m pip install ipykernel nbformat nbconvert` and
+`.venv\Scripts\python.exe -m ipykernel install --sys-prefix --name sprint-ai --display-name "SPRINT-AI (.venv)"`.
+Rebuild the notebooks from `scripts/make_notebooks.py`.
+
 ## Design tool
 
 ```
@@ -41,6 +62,7 @@ plot) go to `results/designs/<timestamp>/`. Sample presets are in `configs/sampl
 .venv\Scripts\python.exe scripts/run_all.py --small     # quick functional check (minutes)
 .venv\Scripts\python.exe scripts/run_all.py             # full pipeline (many hours on a laptop CPU)
 .venv\Scripts\python.exe -m pytest -q                   # all tests (add -m "not slow" to skip the long one)
+.venv\Scripts\python.exe scripts/stress_test.py         # independent stress test (~1.5 h)
 ```
 
 Individual steps: `python -m sprint.dataset`, `python -m sprint.train`, `python -m sprint.evaluate --run
@@ -54,7 +76,7 @@ src/sprint/     package (optics, metrics, data, model, training, refinement, bas
 configs/        materials, samples, physics settings, dataset and training settings (YAML)
 scripts/        pipeline scripts (dataset checks, evaluation, ablations, figures, run_all)
 tests/          pytest suite (TMM parity, physics checks, metric accuracy, gradients, penalties)
-notebooks/      walkthrough.py (# %% cells)
+notebooks/      Jupyter notebooks 00-07 + walkthrough (built by scripts/make_notebooks.py)
 results/        tables/, figures/, model/ (final network), designs/
 docs/           reference notes, physics checks, dataset notes, explainer
 data/, runs/    generated data and training runs (not in git)
